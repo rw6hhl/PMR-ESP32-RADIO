@@ -6,7 +6,7 @@
 //              5 ячеек серверов S1..S5 (IP сервера)
 //              Выбор активной ячейки кнопками M1..M5
 //              Выбор IP сервера кнопками S1..S5
-//              3 сети Wi-Fi (KUHNY, TP-LINK, isakova)
+//              3 сети Wi-Fi (1, 2, 3)
 //              Автоподключение к первой найденной сети из списка
 //              Режим: только приём
 // ВЕРСИЯ: 4.1.3
@@ -50,9 +50,9 @@ struct WiFiNetwork {
 };
 
 WiFiNetwork wifiNetworks[MAX_WIFI_NETWORKS] = {
-    {"KUHNY", "bereg4wifi", true, 10, 0},
-    {"TP-LINK_D7E484-ext", "4356443564", true, 5, 0},
-    {"isakova 13-2.4G-ext", "4356443564", true, 5, 0}
+    {"1", "12345", true, 10, 0},
+    {"2", "12345", true, 5, 0},
+    {"3", "12345", true, 5, 0}
 };
 
 // ============================================================================
@@ -60,7 +60,7 @@ WiFiNetwork wifiNetworks[MAX_WIFI_NETWORKS] = {
 // ============================================================================
 
 #define DEFAULT_SERVER_IP "192.154.94.159"
-#define DEFAULT_PORT_PRM 26010
+#define DEFAULT_PORT_PRM 22222
 #define DEFAULT_PORT_PRD 16000
 
 // ============================================================================
@@ -70,7 +70,7 @@ WiFiNetwork wifiNetworks[MAX_WIFI_NETWORKS] = {
 #define MAX_CELLS 5
 
 struct MemoryCell {
-    int    index;          // ID (напр. 145500)
+    int    index;          // ID (напр. 000000)
     int    channel;        // CH 1..8
     char   ip[32];         // IP сервера
     unsigned short port_prm; // приём
@@ -107,7 +107,7 @@ int currentEqMode = 2;
 
 unsigned short kanal_PRD;
 unsigned short kanal_Secret;
-unsigned short Priznak_pmr = 26010;
+unsigned short Priznak_pmr = 22222;
 
 // Активные значения (берутся из активной ячейки)
 int    activeIndex = 0;
