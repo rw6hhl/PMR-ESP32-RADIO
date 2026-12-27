@@ -10,8 +10,119 @@
 //              Автоподключение к первой найденной сети из списка
 //              Режим 2M: перебор групп 144000..146000 с шагом 25
 //              Режим: только приём
-// ВЕРСИЯ: 4.5.3
-// ДАТА: 2026-12-08
+// ВЕРСИЯ: 4.7.2
+// ДАТА: 2026-12-28
+// ИЗМЕНЕНИЯ V4.7.2:
+//   1. Возвращён круговой регулятор громкости как в первой версии веб-страницы
+//      (v4.6.0, скриншот): вокруг ручки — круговая шкала из 33 делений,
+//      внутренний ободок и указатель. Громкость меняется поворотом ручки —
+//      перетаскиванием по кругу (угол указателя -135°..+135° = 0..100 %),
+//      колесом мыши (шаг 2 %) и ползунком в настройках.
+// ИЗМЕНЕНИЯ V4.7.1:
+//   1. Светлая тема: активные кнопки (2M, 1k, питание, SCAN, M1..M5, EQ,
+//      мини-кнопки, PTT) снова видны — правила body.light .tbtn/.cellbtn/...
+//      больше не перекрывают .active/.on. Добавлена подсветка :active при
+//      нажатии любой кнопки (в тёмной и светлой теме).
+// ИЗМЕНЕНИЯ V4.7.0:
+//   1. При передаче (PTT или тест 1k) красным подсвечивается ТОЛЬКО карточка
+//      статуса (.status: «● ОЖИДАНИЕ / В КАНАЛЕ / CH .. PMR / ГРУППА / ВЫ /
+//      MIC»), фон всего экрана больше не меняется.
+// ИЗМЕНЕНИЯ V4.6.9:
+//   1. При нажатии 1k (тест 1000 Гц) экран ведёт себя как при PTT:
+//      в карточке статуса показывается «● ПЕРЕДАЧА», фон экрана и рамка
+//      карточки окрашиваются в красный (класс body.tx), индикатор TX горит.
+//      После окончания теста (tone=false) экран возвращается в обычный вид.
+//   2. Разрешена группа 051953 (MyMailIndex сервера su.bee-network.ru) во всех
+//      проверках групп: normalizeGroup(), loadSettings(), handleCellSet(),
+//      handleCellSave(), applyGroup() не сбрасывают и не ограничивают её
+//      (в том числе в режиме 2M); поле «Группа» принимает 051953.
+// ИЗМЕНЕНИЯ V4.6.8:
+//   1. При выключенном режиме 2M кнопки − / + переключают канал активной
+//      ячейки по кругу: R (0) -> 1 -> 2 -> ... -> 8 -> R (0). Канал
+//      сохраняется в ячейке и EEPROM, связь перерегистрируется.
+//      В режиме 2M кнопки − / + по-прежнему меняют группу с шагом 25 кГц.
+//   2. Кнопка 1k при нажатии подсвечивается (класс active) на время теста
+//      1000 Гц (пока tone=true в /status) и гаснет после его окончания.
+// ИЗМЕНЕНИЯ V4.6.7:
+//   1. Исправлен сброс ячеек M1..M5 после выхода из 2M: isBackupValid()
+//      больше не требует группы 144000..146000 с шагом 25 — допускается
+//      любой рабочий индекс 0..999999 (например 051953 для su.bee-network.ru)
+//      и канал R = 0. При отсутствии/повреждении резерва restoreCellsFromBackup()
+//      не переписывает ячейки на 145000, а оставляет текущие данные.
+//   2. Регулятор громкости (колесо): изменение от начальной точки захвата
+//      (0.5 % на пиксель), локальная блокировка опроса на время перетаскивания
+//      (значение не откатывается назад), отправка на устройство не чаще раза
+//      в 90 мс, сохранение в EEPROM при отпускании (save=1).
+// ИЗМЕНЕНИЯ V4.6.6:
+//   1. Возвращена прежняя компоновка веб-интерфейса: панель настроек
+//      закреплена справа (видна сразу на широком экране), основная колонка
+//      (шапка, статус, ручка, SCAN, M1..M5, PTT) — по центру слева от неё,
+//      как в исходном интерфейсе v4.6.0. На узких экранах — выдвижная.
+//   2. Кнопки M1..M5: карточки создаются один раз и обновляются на месте
+//      (раньше пересоздавались через innerHTML каждые 0,5 с — клики терялись
+//      между mousedown и mouseup). Добавлены мгновенная подсветка и
+//      всплывающее сообщение с группой и каналом выбранной ячейки.
+// ИЗМЕНЕНИЯ V4.6.5:
+//   1. Новый сервер su.bee-network.ru отвечает на ping пакетом cmd=60
+//      (проверено: 3C 00 01 00). Ответ cmd=60 засчитывается как
+//      подтверждение связи (registered=true).
+// ИЗМЕНЕНИЯ V4.6.4:
+//   1. Регистрация на сервере засчитывается по команде 110 (число клиентов) —
+//      новый сервер su.bee-network.ru отвечает 110, а не cmd 0/7.
+//   2. Регистрация засчитывается и при приёме любого аудиокадра (22/26).
+//   3. Порог переподключения Wi-Fi увеличен с 10 до 30 попыток (новый сервер
+//      может отвечать реже).
+//   4. В /status реально добавлены kanal_prd, kanal_secret, priznak.
+// ИЗМЕНЕНИЯ V4.6.3 (работа с новым сервером и каналом R):
+//   1. Сервер задаётся IPv4-адресом ИЛИ доменным именем (например,
+//      su.bee-network.ru): isValidHost(), разрешение DNS один раз через
+//      WiFi.hostByName() (resolveServerHost), отправка UDP на serverAddress().
+//   2. Канал R = номер канала 0. При канале 0 updateChannelParams() ставит
+//      kanal_PRD = 0 (как в Android Admin PMR: if (myPChannel == 0) kanal_PRD = 0),
+//      порт передачи = port_prd + 0. Канал 0 разрешён в ячейках, API и UI,
+//      отображается как «R».
+//   3. Голосовой/тестовый пакет (cmd 22) формируется с заголовком
+//      [22, 0, Priznak_pmr lo, hi] — как в Android-приложениях PMR.
+//   4. Разрешена передача на канале R (сняты проверки kanal_PRD != 0).
+//   5. Ping keepalive каждые 2 с (как в Admin PMR V9) — стабильнее NAT.
+//   6. В /status добавлены kanal_prd, kanal_secret, priznak.
+// ИЗМЕНЕНИЯ V4.6.2 (исправления по результатам проверки всех режимов):
+//   1. Резерв ячеек M1..M5 для выхода из 2M проверяется (isBackupValid):
+//      группа 144000..146000 с шагом 25, канал 1..8, IP, порты. Повреждённый
+//      резерв (мусор от прежних версий) автоматически пересоздаётся как
+//      145000 с сохранением канала, IP и портов ячеек. Выход из 2M больше
+//      не восстанавливает мусорные частоты.
+//   2. Веб-интерфейс: кнопки слота S1..S5 теперь применяют слот
+//      (/server_set), а не только выбирают его для редактирования.
+//   3. applyActiveServer() применяет и IP, и порты слота (port_prm/port_prd);
+//      добавлена синхронизация activeServer по IP+порту активной ячейки
+//      (syncActiveServerByIP).
+//   4. processReceivedPacket(): lastPacketTime и totalPacketsReceived
+//      обновляются только для аудиопакетов (команды 22 и 26) — индикатор
+//      RX/MIC не срабатывает от служебных пакетов.
+//   5. pumpMic(): чтение ADC увеличено до 16 блоков и добавлено прореживание
+//      32 кГц -> 16 кГц усреднением пар отсчётов (как заявлено в V4.6.0).
+//   6. UI: выбор M1..M5 на главном экране синхронизирует редактируемую
+//      ячейку в настройках.
+// ИЗМЕНЕНИЯ V4.6.1:
+//   1. Режим 2M: ячейки M1..M5 привязаны к группам 144000, 144500, 145000,
+//      145500, 146000. При нажатии M1..M5 активная ячейка и группа берутся
+//      из её собственного значения (раньше значение затиралось текущей
+//      группой, и ячейка возвращала чужую частоту). Проверка корректности
+//      групп выполняется при входе в 2M и при загрузке из EEPROM.
+//   2. Режим 2M: кнопки − / + меняют группу активной ячейки на ±25 кГц
+//      строго в пределах её поддиапазона: M1 144000..144475, M2 144500..144975,
+//      M3 145000..145475, M4 145500..145975, M5 146000. За пределы ячейки
+//      переключение не выходит.
+//   3. Серверные слоты S1..S5: IP сохраняется в слот EEPROM (912) и
+//      применяется к активной ячейке при выборе слота; добавлена проверка IP.
+//      Исправлено чтение/запись структуры ServerCell с портами.
+//   4. Индикатор MIC обновляется по уровню принимаемого звука: /status
+//      отдаёт peak, dB и число сегментов mic (0..12), которые гаснут через
+//      1.5 с после последнего пакета.
+//   5. Восстановлена недостающая вторая половина скетча (в репозитории
+//      файл был загружен обрезанным): EEPROM, серверы, режим 2M, сканирование,
+//      PTT/микрофон, тест 1000 Гц, веб-сервер и страница.
 // ИЗМЕНЕНИЯ V4.5.3:
 //   1. Число клиентов в канале берётся из команды сервера 110 (4 байта:
 //      cmd, kanal, count lo, count hi) — как в приложении PMR RADIO+
@@ -153,8 +264,8 @@
 // ВЕРСИЯ
 // ============================================================================
 
-#define VERSION "4.6.0"
-#define VERSION_DATE "2026-12-09"
+#define VERSION "4.7.2"
+#define VERSION_DATE "2026-12-28"
 
 // ============================================================================
 // НАСТРОЙКИ Wi-Fi - 3 СЕТИ
@@ -395,6 +506,7 @@ bool otaInProgress = false;
 #define SCAN_GROUP_MIN   144000
 #define SCAN_GROUP_MAX   146000
 #define SCAN_GROUP_STEP  25
+#define GROUP_051953     51953   // V4.6.9: разрешённая группа 051953 (su.bee-network.ru)
 #define GROUP2M_DEFAULT  145000
 
 #define SCAN_SETTLE_MS   1300UL    // ожидание регистрации и первого пакета
@@ -424,6 +536,37 @@ void restartServerLink();
 void write2MCells();
 void restoreCellsFromBackup();
 void saveSettings();
+void loadSettings();
+void applyActiveCell();
+void applyActiveServer();
+void updateChannelParams();
+void processReceivedPacket(uint8_t* data, int len);
+void smoothBuffer();
+void checkConnection();
+void scanTick();
+void connectToWiFi();
+void setupOTA();
+void setupWebServer();
+void handleRoot();
+void initDefaultCells();
+void initDefaultServers();
+bool isValidIP(const char* s);
+bool isValidHost(const char* s);
+void resolveServerHost();
+const char* serverAddress();
+bool isBackupValid();
+void syncActiveServerByIP();
+
+// V4.6.1: локальный порт UDP (для переоткрытия при смене порта приёма)
+// и уровень сигнала для индикатора MIC.
+unsigned short udpLocalPort = 0;
+int signalLevel = 0;
+
+// V4.6.3: разрезолвленный IPv4 адрес сервера (если задано доменное имя).
+char resolvedServerIP[32] = "";
+
+// V4.6.1: группы режима 2M по ячейкам M1..M5.
+static const int GROUP2M_TABLE[MAX_CELLS] = {144000, 144500, 145000, 145500, 146000};
 
 // ============================================================================
 // ЭКВАЛАЙЗЕР (V4.2.0) — 5 полос, биквад-фильтры (RBJ Audio EQ Cookbook)
@@ -859,7 +1002,11 @@ static volatile int micRingCount = 0;
 void pumpMic() {
     if (!adcReady) return;
     static uint8_t raw[256];
-    for (int k = 0; k < 8; k++) {
+    static int16_t micPairFirst = 0;
+    static bool micPairHave = false;
+    // V4.6.2: читаем до 16 блоков за вызов (1024 отсчёта 32 кГц = 32 мс)
+    // и прореживаем 32 кГц -> 16 кГц усреднением пар отсчётов.
+    for (int k = 0; k < 16; k++) {
         uint32_t n = 0;
         if (adc_continuous_read(adcHandle, raw, sizeof(raw), &n, 0) != ESP_OK) break;
         if (n == 0) break;
@@ -869,21 +1016,29 @@ void pumpMic() {
             int32_t v = ((int32_t)d->type1.data - 2048) * 16;
             if (v > 32767) v = 32767;
             if (v < -32768) v = -32768;
-            if (micRingCount < MIC_RING_SIZE) micRing[micRingCount++] = (int16_t)v;
+            if (!micPairHave) {
+                micPairFirst = (int16_t)v;
+                micPairHave = true;
+            } else {
+                int32_t avg = ((int32_t)micPairFirst + v) / 2;
+                micPairHave = false;
+                if (micRingCount < MIC_RING_SIZE) micRing[micRingCount++] = (int16_t)avg;
+            }
         }
     }
 }
 // Один кадр с микрофона в канал: G.711, ровно 320 сэмплов (20 мс).
 void sendMicFrame() {
-    if (kanal_PRD == 0) return;
+    if (activePortPRD == 0) return;
     static uint8_t packet[4 + FRAME_SAMPLES];
     int n = micRingCount;
     float g = (micGain > 0.0f) ? micGain : 1.0f;
 
+    // V4.6.3: заголовок как в Android-приложении PMR: [22, 0, Priznak_pmr].
     packet[0] = MODE_16K_G711;
-    packet[1] = (uint8_t)kanal_PRD;
-    packet[2] = (uint8_t)(kanal_Secret & 0xFF);
-    packet[3] = (uint8_t)((kanal_Secret >> 8) & 0xFF);
+    packet[1] = 0;
+    packet[2] = (uint8_t)(Priznak_pmr & 0xFF);
+    packet[3] = (uint8_t)((Priznak_pmr >> 8) & 0xFF);
 
     for (int i = 0; i < FRAME_SAMPLES; i++) {
         float x = 0.0f;
@@ -904,29 +1059,29 @@ void sendMicFrame() {
     }
     micRingCount = 0;
 
-    udp.beginPacket(ip_server, activePortPRD + kanal_PRD);
+    udp.beginPacket(serverAddress(), activePortPRD + kanal_PRD);
     udp.write(packet, sizeof(packet));
     udp.endPacket();
 }
 
 // V4.5.8: отправка одного кадра тест-сигнала 1000 Гц (G.711, 16 кГц).
 void sendToneFrame() {
-    if (kanal_PRD == 0) return;
+    if (activePortPRD == 0) return;
     static uint8_t packet[4 + FRAME_SAMPLES];
-    static int builtKanal = -1;
-    if (builtKanal != (int)kanal_PRD) {
+    static bool tonePacketBuilt = false;
+    if (!tonePacketBuilt) {
         packet[0] = MODE_16K_G711;
-        packet[1] = (uint8_t)kanal_PRD;
-        packet[2] = (uint8_t)(kanal_Secret & 0xFF);
-        packet[3] = (uint8_t)((kanal_Secret >> 8) & 0xFF);
+        packet[1] = 0;
+        packet[2] = (uint8_t)(Priznak_pmr & 0xFF);
+        packet[3] = (uint8_t)((Priznak_pmr >> 8) & 0xFF);
         for (int i = 0; i < FRAME_SAMPLES; i++) {
             float t = (float)i / (float)SAMPLE_RATE;
             int16_t s = (int16_t)(8000.0f * sinf(2.0f * 3.14159265f * 1000.0f * t));
             packet[4 + i] = linear2ulaw(s);
         }
-        builtKanal = (int)kanal_PRD;
+        tonePacketBuilt = true;
     }
-    udp.beginPacket(ip_server, activePortPRD + kanal_PRD);
+    udp.beginPacket(serverAddress(), activePortPRD + kanal_PRD);
     udp.write(packet, sizeof(packet));
     udp.endPacket();
 }
@@ -939,7 +1094,7 @@ void taskReceive(void* param) {
         if (WiFi.status() == WL_CONNECTED && !otaInProgress) {
             // V4.6.0: PTT — передача с микрофона; приём в это время не ведём.
             if (pttActive) {
-                if (serverLinkOn && registered && kanal_PRD != 0 && !toneTestActive) {
+                if (serverLinkOn && registered && !toneTestActive) {
                     pumpMic();
                     unsigned long nowMic = millis();
                     if (nowMic - micLastSent >= 20) {
@@ -965,7 +1120,7 @@ void taskReceive(void* param) {
                         }
                     }
                 }
-                if (rxCount < MAX_BUFFER_LEVEL - 2) {
+                if (serverLinkOn && rxCount < MAX_BUFFER_LEVEL - 2) {
                     int len = udp.parsePacket();
                     if (len > 0 && len <= PACKET_SIZE + 10) {
                         int readLen = udp.read(buffer, len);
@@ -1176,10 +1331,12 @@ void setup() {
     // V4.5.5: отключаем энергосбережение Wi-Fi — меньше пачек и провалов в UDP-приёме.
     WiFi.setSleep(false);
     connectToWiFi();
+    resolveServerHost();
 
     setupOTA();
 
     udp.begin(activePortPRM);
+    udpLocalPort = activePortPRM;
     Serial.println("UDP started on port " + String(activePortPRM));
 
     setupWebServer();
@@ -1243,4 +1400,1708 @@ void loop() {
     }
 
     vTaskDelay(pdMS_TO_TICKS(10));
+}
+
+// ============================================================================
+// V4.6.1: ЯЧЕЙКИ ПАМЯТИ, СЕРВЕРЫ S1..S5, EEPROM
+// Вторая половина скетча, отсутствовавшая в файле из репозитория.
+// ============================================================================
+
+// Проверка IPv4-адреса: ровно 4 числа 0..255, разделённые точками.
+bool isValidIP(const char* s) {
+    if (s == NULL || *s == '\0') return false;
+    int parts = 0;
+    const char* p = s;
+    while (*p) {
+        if (*p < '0' || *p > '9') return false;
+        int val = 0;
+        int digits = 0;
+        while (*p >= '0' && *p <= '9') {
+            val = val * 10 + (*p - '0');
+            digits++;
+            if (val > 255) return false;
+            p++;
+        }
+        if (digits == 0 || digits > 3) return false;
+        parts++;
+        if (*p == '.') {
+            p++;
+            if (*p == '\0') return false;
+        } else if (*p != '\0') {
+            return false;
+        }
+    }
+    return parts == 4;
+}
+
+// V4.6.3: проверка адреса сервера — IPv4 или доменное имя (например,
+// su.bee-network.ru). Длина до 31 символа.
+bool isValidHost(const char* s) {
+    if (s == NULL || *s == '\0') return false;
+    size_t len = strlen(s);
+    if (len > 31) return false;
+    if (isValidIP(s)) return true;
+    bool labelOk = false;
+    int labels = 0;
+    for (size_t i = 0; i < len; i++) {
+        char ch = s[i];
+        if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
+            (ch >= '0' && ch <= '9') || ch == '-') {
+            labelOk = true;
+        } else if (ch == '.') {
+            if (!labelOk) return false;
+            labels++;
+            labelOk = false;
+        } else {
+            return false;
+        }
+    }
+    if (!labelOk) return false;
+    labels++;
+    return labels >= 2;
+}
+
+// V4.6.3: резолвинг доменного имени сервера в IPv4 один раз (чтобы не делать
+// DNS-запрос на каждый UDP-пакет). Если сервер задан IP — просто копируем.
+void resolveServerHost() {
+    if (WiFi.status() != WL_CONNECTED) {
+        resolvedServerIP[0] = '\0';
+        return;
+    }
+    if (isValidIP(ip_server)) {
+        strncpy(resolvedServerIP, ip_server, 31);
+        resolvedServerIP[31] = '\0';
+        return;
+    }
+    IPAddress addr;
+    if (WiFi.hostByName(ip_server, addr)) {
+        String s = addr.toString();
+        strncpy(resolvedServerIP, s.c_str(), 31);
+        resolvedServerIP[31] = '\0';
+        Serial.printf("DNS: %s -> %s\n", ip_server, resolvedServerIP);
+    } else {
+        resolvedServerIP[0] = '\0';
+        Serial.printf("DNS: failed to resolve %s\n", ip_server);
+    }
+}
+
+// V4.6.3: адрес для отправки UDP (разрезолвленный IPv4 или исходная строка).
+const char* serverAddress() {
+    if (resolvedServerIP[0] != '\0') return resolvedServerIP;
+    return ip_server;
+}
+
+// V4.6.7: проверка резерва обычных ячеек M1..M5 (для выхода из 2M).
+// Резерв может содержать ЛЮБЫЕ рабочие группы (в т.ч. 051953 для сервера
+// su.bee-network.ru) и канал R = 0, поэтому проверяются только общие
+// признаки корректности: канал 0..8, адрес сервера, порты, индекс 0..999999.
+bool isBackupValid() {
+    for (int i = 0; i < MAX_CELLS; i++) {
+        MemoryCell* c = &cellsBackup[i];
+        if (c->channel < 0 || c->channel > 8) return false;
+        if (!isValidHost(c->ip)) return false;
+        if (c->port_prm == 0 || c->port_prm > 65500) return false;
+        if (c->port_prd == 0 || c->port_prd > 65500) return false;
+        if (c->index < 0 || c->index > 999999) return false;
+    }
+    return true;
+}
+
+// V4.6.1: поддиапазоны режима 2M для ячеек M1..M5.
+// M1: 144000..144475, M2: 144500..144975, M3: 145000..145475,
+// M4: 145500..145975, M5: 146000.
+int group2mBase(int cell) {
+    if (cell < 0) cell = 0;
+    if (cell >= MAX_CELLS) cell = MAX_CELLS - 1;
+    return SCAN_GROUP_MIN + cell * 500;
+}
+
+int group2mMax(int cell) {
+    if (cell >= MAX_CELLS - 1) return SCAN_GROUP_MAX;
+    return group2mBase(cell) + 475;
+}
+
+// Приведение группы к шагу 25 кГц внутри общего диапазона 144000..146000.
+int normalizeGroup(int g) {
+    if (g == GROUP_051953) return GROUP_051953;   // V4.6.9: группа 051953 разрешена
+    if (g < SCAN_GROUP_MIN) return SCAN_GROUP_MIN;
+    if (g > SCAN_GROUP_MAX) return SCAN_GROUP_MAX;
+    int k = (g - SCAN_GROUP_MIN + SCAN_GROUP_STEP / 2) / SCAN_GROUP_STEP;
+    return SCAN_GROUP_MIN + k * SCAN_GROUP_STEP;
+}
+
+static bool eepromBegun = false;
+
+static void ensureEEPROM() {
+    if (!eepromBegun) {
+        EEPROM.begin(EEPROM_SIZE);
+        eepromBegun = true;
+    }
+}
+
+void initDefaultCells() {
+    for (int i = 0; i < MAX_CELLS; i++) {
+        cells[i].index = GROUP2M_DEFAULT;
+        cells[i].channel = 5;
+        strncpy(cells[i].ip, DEFAULT_SERVER_IP, 31);
+        cells[i].ip[31] = '\0';
+        cells[i].port_prm = DEFAULT_PORT_PRM;
+        cells[i].port_prd = DEFAULT_PORT_PRD;
+        cells[i].enabled = true;
+    }
+}
+
+void initDefaultServers() {
+    for (int i = 0; i < MAX_SERVERS; i++) {
+        // S2 и S5 — резерв со старым сервером 185.221.154.39:16000.
+        bool legacy = (i == 1 || i == 4);
+        strncpy(servers[i].ip, legacy ? LEGACY_SERVER_IP : DEFAULT_SERVER_IP, 31);
+        servers[i].ip[31] = '\0';
+        servers[i].port_prm = DEFAULT_PORT_PRM;
+        servers[i].port_prd = legacy ? LEGACY_PORT_PRD : DEFAULT_PORT_PRD;
+        servers[i].enabled = true;
+    }
+}
+
+void saveSettings() {
+    ensureEEPROM();
+    uint16_t magic = EEPROM_MAGIC;
+    EEPROM.put(EEPROM_ADDR_MAGIC, magic);
+    EEPROM.put(EEPROM_ADDR_VOLUME, currentVolume);
+    EEPROM.put(EEPROM_ADDR_EQ, currentEqMode);
+
+    for (int i = 0; i < MAX_WIFI_NETWORKS; i++) {
+        EEPROM.put(EEPROM_ADDR_WIFI + i * (int)sizeof(WiFiNetwork), wifiNetworks[i]);
+    }
+    for (int i = 0; i < MAX_CELLS; i++) {
+        EEPROM.put(EEPROM_ADDR_CELLS + i * (int)sizeof(MemoryCell), cells[i]);
+        EEPROM.put(EEPROM_ADDR_CELLS_BAK + i * (int)sizeof(MemoryCell), cellsBackup[i]);
+    }
+    EEPROM.put(EEPROM_ADDR_ACTIVE, activeCell);
+
+    for (int i = 0; i < MAX_SERVERS; i++) {
+        EEPROM.put(EEPROM_ADDR_SERVERS + i * (int)sizeof(ServerCell), servers[i]);
+    }
+    EEPROM.put(EEPROM_ADDR_ACTIVE_SERVER, activeServer);
+
+    EEPROM.put(EEPROM_ADDR_MICGAIN, micGain);
+    EEPROM.put(EEPROM_ADDR_UMZGAIN, umzGain);
+
+    uint8_t flag2m = cellsBackupValid ? EEPROM_2M_MARK : 0;
+    EEPROM.put(EEPROM_ADDR_2MFLAG, flag2m);
+    uint8_t portFlag = PORT_MIGRATION_MARK;
+    EEPROM.put(EEPROM_ADDR_PORTFLAG, portFlag);
+    uint8_t cellMove = CELLMOVE_MARK;
+    EEPROM.put(EEPROM_ADDR_CELLMOVE, cellMove);
+
+    EEPROM.commit();
+}
+
+void loadSettings() {
+    ensureEEPROM();
+    uint16_t magic = 0;
+    EEPROM.get(EEPROM_ADDR_MAGIC, magic);
+
+    // V4.6.0: однократное копирование старых ячеек (адрес 200) на новый адрес 400.
+    uint8_t cellMove = 0;
+    EEPROM.get(EEPROM_ADDR_CELLMOVE, cellMove);
+    bool oldCellsValid = false;
+    MemoryCell oldCells[MAX_CELLS];
+    if (cellMove != CELLMOVE_MARK) {
+        EEPROM.get(EEPROM_ADDR_CELLS_OLD, oldCells);
+        oldCellsValid = true;
+        for (int i = 0; i < MAX_CELLS; i++) {
+            if (oldCells[i].channel < 1 || oldCells[i].channel > 8) { oldCellsValid = false; break; }
+            if (oldCells[i].port_prm == 0 || oldCells[i].port_prd == 0) { oldCellsValid = false; break; }
+            if (!isValidIP(oldCells[i].ip)) { oldCellsValid = false; break; }
+        }
+    }
+
+    if (magic == EEPROM_MAGIC) {
+        EEPROM.get(EEPROM_ADDR_VOLUME, currentVolume);
+        EEPROM.get(EEPROM_ADDR_EQ, currentEqMode);
+
+        for (int i = 0; i < MAX_WIFI_NETWORKS; i++) {
+            EEPROM.get(EEPROM_ADDR_WIFI + i * (int)sizeof(WiFiNetwork), wifiNetworks[i]);
+        }
+        for (int i = 0; i < MAX_CELLS; i++) {
+            EEPROM.get(EEPROM_ADDR_CELLS + i * (int)sizeof(MemoryCell), cells[i]);
+        }
+        EEPROM.get(EEPROM_ADDR_ACTIVE, activeCell);
+
+        for (int i = 0; i < MAX_SERVERS; i++) {
+            EEPROM.get(EEPROM_ADDR_SERVERS + i * (int)sizeof(ServerCell), servers[i]);
+        }
+        EEPROM.get(EEPROM_ADDR_ACTIVE_SERVER, activeServer);
+
+        EEPROM.get(EEPROM_ADDR_MICGAIN, micGain);
+        EEPROM.get(EEPROM_ADDR_UMZGAIN, umzGain);
+
+        uint8_t flag2m = 0;
+        EEPROM.get(EEPROM_ADDR_2MFLAG, flag2m);
+        if (flag2m == EEPROM_2M_MARK) {
+            mode2m = true;
+            cellsBackupValid = true;
+            for (int i = 0; i < MAX_CELLS; i++) {
+                EEPROM.get(EEPROM_ADDR_CELLS_BAK + i * (int)sizeof(MemoryCell), cellsBackup[i]);
+            }
+            // V4.6.2: повреждённый резерв пересоздаём как обычные ячейки
+            // 145000 с сохранением канала, IP и портов текущих (2M) ячеек.
+            if (!isBackupValid()) {
+                for (int i = 0; i < MAX_CELLS; i++) {
+                    cellsBackup[i] = cells[i];
+                    cellsBackup[i].index = GROUP2M_DEFAULT;
+                    cellsBackup[i].enabled = true;
+                }
+                Serial.println("EEPROM: cells backup repaired (145000)");
+            }
+        } else {
+            mode2m = false;
+            cellsBackupValid = false;
+        }
+
+        // Если старые ячейки валидны и режим 2M не активен — переносим их.
+        if (oldCellsValid && cellMove != CELLMOVE_MARK && !mode2m) {
+            memcpy(cells, oldCells, sizeof(cells));
+            Serial.println("EEPROM: cells copied from old address 200 -> 400");
+        }
+    } else {
+        Serial.println("EEPROM: no saved settings, defaults created");
+        initDefaultCells();
+        initDefaultServers();
+        activeCell = 0;
+        activeServer = 0;
+        currentVolume = VOLUME_DEFAULT;
+        currentEqMode = 0;
+        micGain = 0.0f;
+        umzGain = 0.0f;
+        mode2m = false;
+        cellsBackupValid = false;
+    }
+
+    // Валидация ячеек M1..M5.
+    for (int i = 0; i < MAX_CELLS; i++) {
+        if (cells[i].channel < 0 || cells[i].channel > 8) cells[i].channel = 5;
+        if (!isValidHost(cells[i].ip)) {
+            strncpy(cells[i].ip, DEFAULT_SERVER_IP, 31);
+            cells[i].ip[31] = '\0';
+        }
+        if (cells[i].port_prm == 0 || cells[i].port_prm > 65500) cells[i].port_prm = DEFAULT_PORT_PRM;
+        if (cells[i].port_prd == 0 || cells[i].port_prd > 65500) cells[i].port_prd = DEFAULT_PORT_PRD;
+        cells[i].enabled = true;
+        if (mode2m) {
+            int g = cells[i].index;
+            int base = group2mBase(i);
+            int mx = group2mMax(i);
+            if (g != GROUP_051953 && (g < base || g > mx || ((g - SCAN_GROUP_MIN) % SCAN_GROUP_STEP) != 0)) {
+                cells[i].index = GROUP2M_TABLE[i];
+            }
+        }
+    }
+
+    // Валидация серверных слотов S1..S5.
+    for (int i = 0; i < MAX_SERVERS; i++) {
+        if (!isValidHost(servers[i].ip)) {
+            strncpy(servers[i].ip, DEFAULT_SERVER_IP, 31);
+            servers[i].ip[31] = '\0';
+        }
+        if (servers[i].port_prm == 0 || servers[i].port_prm > 65500) servers[i].port_prm = DEFAULT_PORT_PRM;
+        if (servers[i].port_prd == 0 || servers[i].port_prd > 65500) servers[i].port_prd = DEFAULT_PORT_PRD;
+        servers[i].enabled = true;
+    }
+
+    if (activeCell < 0 || activeCell >= MAX_CELLS) activeCell = 0;
+    if (activeServer < 0 || activeServer >= MAX_SERVERS) activeServer = 0;
+    if (currentVolume < 0 || currentVolume > 100) currentVolume = VOLUME_DEFAULT;
+    if (currentEqMode < 0 || currentEqMode > 4) currentEqMode = 0;
+    if (isnan(micGain) || micGain < 0.0f || micGain > 10.0f) micGain = 0.0f;
+    if (isnan(umzGain) || umzGain < 0.0f || umzGain > 10.0f) umzGain = 0.0f;
+
+    saveSettings();
+    Serial.printf("Settings loaded: M%d, S%d, 2M=%s, cellsBackup=%s\n",
+                  activeCell + 1, activeServer + 1, mode2m ? "ON" : "OFF",
+                  cellsBackupValid ? "YES" : "NO");
+}
+
+// Применяет активную ячейку M к рабочим параметрам приёмника.
+// V4.6.1: в режиме 2M группа ячейки и есть её группа — ничего не затираем.
+void applyActiveCell() {
+    if (activeCell < 0 || activeCell >= MAX_CELLS) activeCell = 0;
+    MemoryCell* c = &cells[activeCell];
+
+    if (c->channel < 0 || c->channel > 8) c->channel = 5;
+    if (!isValidHost(c->ip)) {
+        strncpy(c->ip, DEFAULT_SERVER_IP, 31);
+        c->ip[31] = '\0';
+    }
+    if (c->port_prm == 0) c->port_prm = DEFAULT_PORT_PRM;
+    if (c->port_prd == 0) c->port_prd = DEFAULT_PORT_PRD;
+
+    activeIndex = c->index;
+    activeChannel = c->channel;
+    strncpy(activeIP, c->ip, 31);
+    activeIP[31] = '\0';
+    activePortPRM = c->port_prm;
+    activePortPRD = c->port_prd;
+
+    currentMailIndex = activeIndex;
+    currentChannel = activeChannel;
+    strncpy(ip_server, activeIP, 31);
+    ip_server[31] = '\0';
+
+    if (mode2m) group2m = activeIndex;
+
+    // V4.6.2: активный серверный слот подбирается по IP и порту ячейки.
+    syncActiveServerByIP();
+
+    // V4.6.3: если сервер задан доменным именем — резолвим его в IPv4.
+    resolveServerHost();
+
+    updateChannelParams();
+    registered = false;
+    Serial.printf("ACTIVE CELL M%d: Index=%d, CH=%d, IP=%s, Ports %d/%d\n",
+                  activeCell + 1, activeIndex, activeChannel, activeIP,
+                  activePortPRM, activePortPRD);
+}
+
+// V4.6.2: синхронизация номера активного серверного слота с IP и портом
+// активной ячейки (чтобы /status и интерфейс не показывали чужой слот).
+void syncActiveServerByIP() {
+    for (int i = 0; i < MAX_SERVERS; i++) {
+        if (!servers[i].enabled) continue;
+        if (strcmp(servers[i].ip, activeIP) == 0 && servers[i].port_prd == activePortPRD) {
+            activeServer = i;
+            return;
+        }
+    }
+    for (int i = 0; i < MAX_SERVERS; i++) {
+        if (!servers[i].enabled) continue;
+        if (strcmp(servers[i].ip, activeIP) == 0) {
+            activeServer = i;
+            return;
+        }
+    }
+}
+
+// V4.6.1: выбор серверного слота S1..S5.
+// V4.6.2: слот несёт IP и пару портов — применяем их к активной ячейке M,
+// сохраняем в EEPROM и перезапускаем связь (при смене порта — UDP заново).
+void applyActiveServer() {
+    if (activeServer < 0 || activeServer >= MAX_SERVERS) activeServer = 0;
+    ServerCell* s = &servers[activeServer];
+    const char* ip = (s->enabled && isValidHost(s->ip)) ? s->ip : DEFAULT_SERVER_IP;
+
+    if (activeCell < 0 || activeCell >= MAX_CELLS) activeCell = 0;
+    strncpy(cells[activeCell].ip, ip, 31);
+    cells[activeCell].ip[31] = '\0';
+    if (s->port_prm > 0 && s->port_prm <= 65500) cells[activeCell].port_prm = s->port_prm;
+    if (s->port_prd > 0 && s->port_prd <= 65500) cells[activeCell].port_prd = s->port_prd;
+
+    strncpy(activeIP, ip, 31);
+    activeIP[31] = '\0';
+    strncpy(ip_server, ip, 31);
+    ip_server[31] = '\0';
+    activePortPRM = cells[activeCell].port_prm;
+    activePortPRD = cells[activeCell].port_prd;
+
+    registered = false;
+    keepalivePending = false;
+    lastRegistrationAttempt = 0;
+    resolveServerHost();
+    saveSettings();
+    // Переоткрываем UDP при смене порта приёма и отправляем keepalive.
+    restartServerLink();
+    Serial.printf("ACTIVE SERVER S%d: IP=%s, ports %d/%d (applied to M%d)\n",
+                  activeServer + 1, activeIP, activePortPRM, activePortPRD, activeCell + 1);
+}
+
+void updateChannelParams() {
+    if (currentMailIndex == 0) {
+        kanal_PRD = (currentChannel == 0) ? 0 : currentChannel;
+        kanal_Secret = 0;
+    } else {
+        // V4.6.3: канал R (номер 0) — kanal_PRD = 0, как в Android Admin PMR.
+        if (currentChannel == 0) kanal_PRD = 0;
+        else kanal_PRD = ((currentMailIndex & 0xF) * 8) + currentChannel;
+        kanal_Secret = (currentMailIndex & 0xFFFFFFF0) >> 4;
+    }
+    Serial.printf("Channel: PRD=%d, Port=%d, Secret=%d\n",
+                  kanal_PRD, activePortPRD + kanal_PRD, kanal_Secret);
+}
+
+// V4.6.1: применение группы (частоты) к активной ячейке.
+void applyGroup(int idx) {
+    // V4.6.9: группа 051953 принимается без ограничения диапазоном 2M.
+    if (idx != GROUP_051953) {
+        idx = normalizeGroup(idx);
+        if (mode2m) {
+            int base = group2mBase(activeCell);
+            int mx = group2mMax(activeCell);
+            if (idx < base) idx = base;
+            if (idx > mx) idx = mx;
+        }
+    }
+    if (mode2m) {
+        group2m = idx;
+        cells[activeCell].index = idx;
+    }
+    activeIndex = idx;
+    currentMailIndex = idx;
+    updateChannelParams();
+    registered = false;
+    keepalivePending = false;
+    lastRegistrationAttempt = millis();
+    sendKeepalive();
+    Serial.printf("GROUP SET: %d (M%d)\n", activeIndex, activeCell + 1);
+}
+
+// V4.6.1: вход в режим 2M.
+// 1) Обычные ячейки M1..M5 копируются в резерв (EEPROM).
+// 2) В ячейки записываются группы: 144000, 144500, 145000, 145500, 146000.
+// 3) Канал, IP и порты ячеек не меняются.
+void write2MCells() {
+    if (!cellsBackupValid) {
+        memcpy(cellsBackup, cells, sizeof(cellsBackup));
+        cellsBackupValid = true;
+    }
+    for (int i = 0; i < MAX_CELLS; i++) {
+        cells[i].index = GROUP2M_TABLE[i];
+    }
+    mode2m = true;
+    group2m = GROUP2M_TABLE[activeCell];
+    saveSettings();
+    applyActiveCell();
+    lastRegistrationAttempt = 0;
+    Serial.printf("2M ON: M1=%d M2=%d M3=%d M4=%d M5=%d\n",
+                  cells[0].index, cells[1].index, cells[2].index,
+                  cells[3].index, cells[4].index);
+}
+
+// V4.6.1: выход из режима 2M — восстановление обычных ячеек из резерва.
+void restoreCellsFromBackup() {
+    if (cellsBackupValid && isBackupValid()) {
+        memcpy(cells, cellsBackup, sizeof(cells));
+        Serial.println("2M OFF: cells restored from backup");
+    } else {
+        // V4.6.7: если резерв отсутствует/повреждён — НЕ сбрасываем данные
+        // пользователя: оставляем текущие значения ячеек как есть.
+        Serial.println("2M OFF: backup missing/invalid, cells kept unchanged");
+    }
+    cellsBackupValid = false;
+    mode2m = false;
+    group2m = GROUP2M_DEFAULT;
+    saveSettings();
+    applyActiveCell();
+    lastRegistrationAttempt = 0;
+}
+
+// V4.5.2: перезапуск связи с сервером (кнопка питания / смена настроек).
+void restartServerLink() {
+    if (!serverLinkOn) return;
+    registered = false;
+    keepalivePending = false;
+    registrationAttempts = 0;
+    lastRegistrationAttempt = 0;
+    lastKeepalive = 0;
+    if (WiFi.status() == WL_CONNECTED) {
+        if (udpLocalPort != activePortPRM) {
+            udp.stop();
+            udp.begin(activePortPRM);
+            udpLocalPort = activePortPRM;
+        }
+        resolveServerHost();
+        sendKeepalive();
+    }
+}
+
+void sendKeepalive() {
+    if (WiFi.status() != WL_CONNECTED) return;
+    if (!serverLinkOn) return;
+
+    ZAGOLOWOK zag;
+    if (kanal_Secret == 0) {
+        zag.command = 0;
+        zag.kanal = 0;
+        zag.client = 0;
+    } else {
+        zag.command = 7;
+        zag.kanal = 0;
+        zag.client = kanal_Secret;
+    }
+
+    if (resolvedServerIP[0] == '\0') resolveServerHost();
+
+    int destPort = activePortPRD + kanal_PRD;
+    udp.beginPacket(serverAddress(), destPort);
+    udp.write((uint8_t*)&zag, 4);
+    udp.endPacket();
+
+    keepalivePending = true;
+    lastKeepaliveResponse = millis();
+}
+
+// V4.5.5/V4.5.3: сглаживание буфера — не более одного кадра за такт
+// и только при избытке над целевым уровнем.
+void smoothBuffer() {
+    jitterHistory[jitterHistoryIndex] = rxCount;
+    jitterHistoryIndex = (jitterHistoryIndex + 1) % 10;
+    smoothedRxCount = rxCount;
+    if (rxCount > adaptiveTargetLevel + 3 && rxCount < MAX_BUFFER_LEVEL) {
+        rxReadIdx = (rxReadIdx + 1) % RX_BUFFER_SIZE;
+        rxCount--;
+        bufferJitterCount++;
+        bufferDropCount++;
+    }
+}
+
+// Приём UDP-пакетов: регистрация, число клиентов (110), G.711 16 кГц (22)
+// и G.711 8 кГц (26) с линейным апсэмплингом до 16 кГц.
+void processReceivedPacket(uint8_t* data, int len) {
+    if (len < 4) return;
+    ZAGOLOWOK* zag = (ZAGOLOWOK*)data;
+
+    // V4.5.3: команда 110 — число клиентов в канале (4 байта).
+    if (len == 4 && zag->command == 110) {
+        int count = (int)data[2] | ((int)data[3] << 8);
+        if (data[1] == 0 || data[1] == kanal_PRD) {
+            clientsInChannel = count;
+            lastClientsUpdate = millis();
+            // V4.6.4: сервер подтвердил нас (число клиентов) — регистрация есть.
+            if (!registered) {
+                registered = true;
+                keepalivePending = false;
+                registrationAttempts = 0;
+                Serial.printf("Registered on server! (cmd=110, clients=%d)\n", count);
+            }
+        }
+        return;
+    }
+
+    static int debugCount = 0;
+    if (debugCount < 5) {
+        Serial.printf("Packet: cmd=%d, kanal=%d, client=%d, len=%d\n",
+                      zag->command, zag->kanal, zag->client, len);
+        debugCount++;
+    }
+
+    if (len == 4) {
+        // V4.6.5: cmd 60 — ответ нового сервера (su.bee-network.ru) на ping.
+        if (zag->command == 0 || zag->command == 7 || zag->command == 60) {
+            if (!registered) {
+                registered = true;
+                keepalivePending = false;
+                registrationAttempts = 0;
+                Serial.printf("Registered on server! (cmd=%d, client=%d)\n",
+                              zag->command, zag->client);
+            } else {
+                keepalivePending = false;
+                lastKeepaliveResponse = millis();
+            }
+        }
+        return;
+    }
+
+    if (kanal_PRD != 0 && zag->kanal != kanal_PRD) return;
+
+    bool is16k = (zag->command == MODE_16K_G711 && len >= 4 + FRAME_SAMPLES);
+    bool is8k = (zag->command == 26 && len >= 4 + 160);
+    if (!is16k && !is8k) return;
+
+    // V4.6.2: время последнего пакета и счётчик — только для аудиокадров.
+    unsigned long now = millis();
+    lastPacketTime = now;
+    totalPacketsReceived++;
+
+    if (!registered) {
+        registered = true;
+        keepalivePending = false;
+        registrationAttempts = 0;
+        Serial.println("Registered on server! (audio)");
+    }
+
+    int16_t pcm[FRAME_SAMPLES];
+    if (is16k) {
+        uint8_t* g711Data = data + 4;
+        for (int i = 0; i < FRAME_SAMPLES; i++) {
+            pcm[i] = ulaw2linear(g711Data[i]);
+        }
+    } else {
+        // V4.5.3: 160 отсчётов 8 кГц -> 320 отсчётов 16 кГц.
+        uint8_t* g711Data = data + 4;
+        for (int i = 0; i < 160; i++) {
+            int16_t cur = ulaw2linear(g711Data[i]);
+            int16_t nxt = (i + 1 < 160) ? ulaw2linear(g711Data[i + 1]) : cur;
+            pcm[i * 2] = cur;
+            pcm[i * 2 + 1] = (int16_t)(((int)cur + (int)nxt) / 2);
+        }
+    }
+
+    int maxSample = 0;
+    for (int i = 0; i < FRAME_SAMPLES; i++) {
+        int amp = abs((int)pcm[i]);
+        if (amp > maxSample) maxSample = amp;
+    }
+    peakLevel = (float)maxSample;
+    signalLevel = (maxSample * 100) / 32768;
+    if (signalLevel > 100) signalLevel = 100;
+    currentRMS = calculateRMS(pcm, FRAME_SAMPLES);
+    currentSNR = calculateSNR(pcm, FRAME_SAMPLES);
+
+    int next = (rxWriteIdx + 1) % RX_BUFFER_SIZE;
+    if (next != rxReadIdx) {
+        memcpy(rxAudioBuffers[rxWriteIdx], pcm, FRAME_SAMPLES * sizeof(int16_t));
+        rxWriteIdx = next;
+        rxCount++;
+    } else {
+        // Буфер полон: PLC уже выполняется в taskPlayback, кадр отбрасываем.
+        lostPackets++;
+        totalPacketsLost++;
+        bufferDropCount++;
+    }
+}
+
+void checkConnection() {
+    if (WiFi.status() != WL_CONNECTED && !apMode) {
+        Serial.println("WiFi disconnected! Reconnecting...");
+        connectToBestNetwork();
+        if (WiFi.status() != WL_CONNECTED) {
+            Serial.println("Failed to reconnect, starting AP mode...");
+            WiFi.softAP("PMR_RX_Config", "12345678");
+            apMode = true;
+        }
+        return;
+    }
+
+    if (!serverLinkOn) return;
+    if (WiFi.status() != WL_CONNECTED) return;
+
+    if (resolvedServerIP[0] == '\0') resolveServerHost();
+
+    unsigned long now = millis();
+    if (!registered) {
+        if (lastRegistrationAttempt == 0 || (now - lastRegistrationAttempt > 2000)) {
+            lastRegistrationAttempt = now;
+            registrationAttempts++;
+            if (registrationAttempts > 30) {
+                Serial.println("Too many registration attempts, reconnecting WiFi...");
+                WiFi.disconnect();
+                delay(500);
+                connectToBestNetwork();
+                registrationAttempts = 0;
+                delay(500);
+                resolveServerHost();
+            }
+            sendKeepalive();
+        }
+    } else if (now - lastKeepalive > 2000) {
+        sendKeepalive();
+        lastKeepalive = now;
+    }
+
+    if (keepalivePending && (now - lastKeepaliveResponse > 5000)) {
+        keepalivePending = false;
+        if (!registered) sendKeepalive();
+    }
+}
+
+// ============================================================================
+// V4.5.0: АВТОСКАНИРОВАНИЕ (SCAN)
+// Обычный режим — перебор ячеек M1..M5, режим 2M — групп 144000..146000
+// с шагом 25. После появления звука перебор ждёт минуту тишины.
+// ============================================================================
+
+void applyScanStep() {
+    scanStepAt = millis();
+    scanLastPackets = totalPacketsReceived;
+    if (scanKind == 1) {
+        int g = SCAN_GROUP_MIN + scanPos * SCAN_GROUP_STEP;
+        int cell = (g - SCAN_GROUP_MIN) / 500;
+        if (cell < 0) cell = 0;
+        if (cell >= MAX_CELLS) cell = MAX_CELLS - 1;
+        activeCell = cell;
+        cells[activeCell].index = g;
+        group2m = g;
+        applyActiveCell();
+    } else {
+        if (scanPos < 0 || scanPos >= MAX_CELLS) scanPos = 0;
+        activeCell = scanPos;
+        applyActiveCell();
+    }
+    saveSettings();
+    lastRegistrationAttempt = millis();
+    sendKeepalive();
+}
+
+void startScan() {
+    scanActive = true;
+    scanFound = false;
+    scanStepAt = millis();
+    scanLastPackets = totalPacketsReceived;
+    if (mode2m) {
+        scanKind = 1;
+        int cur = normalizeGroup(cells[activeCell].index);
+        int pos = (cur - SCAN_GROUP_MIN) / SCAN_GROUP_STEP;
+        int maxPos = (SCAN_GROUP_MAX - SCAN_GROUP_MIN) / SCAN_GROUP_STEP;
+        if (pos < 0 || pos > maxPos) pos = 0;
+        scanPos = pos;
+    } else {
+        scanKind = 0;
+        scanPos = activeCell;
+    }
+    applyScanStep();
+    Serial.printf("SCAN started (kind=%d, pos=%d)\n", scanKind, scanPos);
+}
+
+void stopScan() {
+    scanActive = false;
+    scanFound = false;
+    Serial.println("SCAN stopped");
+}
+
+void scanTick() {
+    if (!scanActive) return;
+    unsigned long now = millis();
+
+    if (scanFound) {
+        if (totalPacketsReceived > scanLastPackets) {
+            scanLastPackets = totalPacketsReceived;
+            scanSilenceAt = now;
+        }
+        if (now - scanSilenceAt > SCAN_RESUME_MS) {
+            scanFound = false;
+            scanStepAt = now;
+            scanLastPackets = totalPacketsReceived;
+            scanPos++;
+            if (scanKind == 1) {
+                int maxPos = (SCAN_GROUP_MAX - SCAN_GROUP_MIN) / SCAN_GROUP_STEP;
+                if (scanPos > maxPos) scanPos = 0;
+            } else {
+                if (scanPos >= MAX_CELLS) scanPos = 0;
+            }
+            applyScanStep();
+        }
+        return;
+    }
+
+    if (now - scanStepAt >= SCAN_SETTLE_MS) {
+        if (totalPacketsReceived > scanLastPackets) {
+            scanFound = true;
+            scanSilenceAt = now;
+            scanLastPackets = totalPacketsReceived;
+            Serial.printf("SCAN: signal found (kind=%d, pos=%d)\n", scanKind, scanPos);
+        } else {
+            scanStepAt = now;
+            scanLastPackets = totalPacketsReceived;
+            scanPos++;
+            if (scanKind == 1) {
+                int maxPos = (SCAN_GROUP_MAX - SCAN_GROUP_MIN) / SCAN_GROUP_STEP;
+                if (scanPos > maxPos) scanPos = 0;
+            } else {
+                if (scanPos >= MAX_CELLS) scanPos = 0;
+            }
+            applyScanStep();
+        }
+    }
+}
+
+// ============================================================================
+// WIFI (3 СЕТИ, АВТОВЫБОР)
+// ============================================================================
+
+int findBestNetwork() {
+    int bestIndex = -1;
+    int bestScore = -9999;
+
+    Serial.println("Scanning for Wi-Fi networks...");
+    int n = WiFi.scanNetworks();
+    if (n == 0) {
+        Serial.println("No networks found");
+        return -1;
+    }
+    Serial.printf("Found %d networks\n", n);
+
+    for (int i = 0; i < MAX_WIFI_NETWORKS; i++) {
+        if (!wifiNetworks[i].enabled || strlen(wifiNetworks[i].ssid) == 0) continue;
+        int score = -9999;
+        int rssi = -999;
+        for (int j = 0; j < n; j++) {
+            if (WiFi.SSID(j) == String(wifiNetworks[i].ssid)) {
+                rssi = WiFi.RSSI(j);
+                score = (wifiNetworks[i].priority * 10) + (rssi + 100);
+                wifiNetworks[i].lastRssi = rssi;
+                Serial.printf("  %s: RSSI=%d dBm, Priority=%d, Score=%d\n",
+                              wifiNetworks[i].ssid, rssi, wifiNetworks[i].priority, score);
+                break;
+            }
+        }
+        if (score > bestScore) {
+            bestScore = score;
+            bestIndex = i;
+        }
+    }
+    if (bestIndex >= 0) {
+        Serial.printf("Best network: %s (Score: %d, RSSI: %d dBm)\n",
+                      wifiNetworks[bestIndex].ssid, bestScore, wifiNetworks[bestIndex].lastRssi);
+    }
+    WiFi.scanDelete();
+    return bestIndex;
+}
+
+bool connectToBestNetwork() {
+    int bestIndex = findBestNetwork();
+    if (bestIndex < 0) {
+        Serial.println("No suitable network found");
+        return false;
+    }
+    WiFiNetwork* net = &wifiNetworks[bestIndex];
+    Serial.printf("Connecting to %s...\n", net->ssid);
+    WiFi.begin(net->ssid, net->password);
+
+    int attempts = 0;
+    while (WiFi.status() != WL_CONNECTED && attempts < 30) {
+        delay(500);
+        Serial.print(".");
+        attempts++;
+    }
+    if (WiFi.status() == WL_CONNECTED) {
+        Serial.println("\nConnected to " + String(net->ssid));
+        Serial.print("IP address: ");
+        Serial.println(WiFi.localIP());
+        Serial.printf("RSSI: %d dBm\n", WiFi.RSSI());
+        return true;
+    }
+    Serial.println("\nFailed to connect to " + String(net->ssid));
+    return false;
+}
+
+void connectToWiFi() {
+    Serial.println("Connecting to WiFi with auto-selection...");
+    apMode = false;
+
+    if (connectToBestNetwork()) return;
+
+    for (int i = 0; i < MAX_WIFI_NETWORKS; i++) {
+        if (!wifiNetworks[i].enabled || strlen(wifiNetworks[i].ssid) == 0) continue;
+        Serial.printf("\nTrying: %s\n", wifiNetworks[i].ssid);
+        WiFi.begin(wifiNetworks[i].ssid, wifiNetworks[i].password);
+        int attempts = 0;
+        while (WiFi.status() != WL_CONNECTED && attempts < 20) {
+            delay(500);
+            Serial.print(".");
+            attempts++;
+        }
+        if (WiFi.status() == WL_CONNECTED) {
+            Serial.println("\nConnected to " + String(wifiNetworks[i].ssid));
+            Serial.print("IP address: ");
+            Serial.println(WiFi.localIP());
+            return;
+        }
+    }
+
+    Serial.println("\nFailed to connect to any WiFi network");
+    WiFi.softAP("PMR_RX_Config", "12345678");
+    apMode = true;
+    Serial.print("AP IP address: ");
+    Serial.println(WiFi.softAPIP());
+}
+
+// ============================================================================
+// OTA
+// ============================================================================
+
+void setupOTA() {
+    ArduinoOTA.setHostname("pmr-receiver");
+    ArduinoOTA.setPassword("admin123");
+
+    ArduinoOTA.onStart([]() {
+        String type;
+        if (ArduinoOTA.getCommand() == U_FLASH) {
+            type = "sketch";
+        } else {
+            type = "filesystem";
+        }
+        otaInProgress = true;
+        Serial.println("Start updating " + type);
+    });
+
+    ArduinoOTA.onEnd([]() {
+        Serial.println("\nUpdate complete! Rebooting...");
+        otaInProgress = false;
+    });
+
+    ArduinoOTA.onProgress([](unsigned int progress, unsigned int total) {
+        Serial.printf("Progress: %u%%\r", (progress / (total / 100)));
+    });
+
+    ArduinoOTA.onError([](ota_error_t error) {
+        Serial.printf("Error[%u]: ", error);
+        if (error == OTA_AUTH_ERROR) Serial.println("Auth Failed");
+        else if (error == OTA_BEGIN_ERROR) Serial.println("Begin Failed");
+        else if (error == OTA_CONNECT_ERROR) Serial.println("Connect Failed");
+        else if (error == OTA_RECEIVE_ERROR) Serial.println("Receive Failed");
+        else if (error == OTA_END_ERROR) Serial.println("End Failed");
+        otaInProgress = false;
+    });
+
+    ArduinoOTA.begin();
+    Serial.println("OTA ready! Hostname: pmr-receiver, password: admin123");
+}
+
+// ============================================================================
+// V4.6.1: ВЕБ-ОБРАБОТЧИКИ
+// ============================================================================
+
+// Выбор активной ячейки M1..M5: /cell_set?set=N
+// V4.6.1: в режиме 2M каждая ячейка хранит свою группу (144000, 144500,
+// 145000, 145500, 146000); при нажатии применяется именно её значение.
+void handleCellSet() {
+    if (server.hasArg("set")) {
+        int pos = constrain(server.arg("set").toInt(), 0, MAX_CELLS - 1);
+        if (scanActive) stopScan();
+        activeCell = pos;
+        if (mode2m) {
+            int base = group2mBase(pos);
+            int mx = group2mMax(pos);
+            int g = cells[pos].index;
+            if (g != GROUP_051953 && (g < base || g > mx || ((g - SCAN_GROUP_MIN) % SCAN_GROUP_STEP) != 0)) {
+                cells[pos].index = GROUP2M_TABLE[pos];
+            }
+            group2m = cells[pos].index;
+        }
+        applyActiveCell();
+        saveSettings();
+        lastRegistrationAttempt = 0;
+        Serial.printf("CELL SET M%d: group=%d, CH=%d\n", activeCell + 1, activeIndex, activeChannel);
+    }
+    server.send(200, "text/plain", "OK");
+}
+
+// Запись параметров в выбранную ячейку:
+// POST /cell JSON {cell, ip, index, channel, port_prm, port_prd}
+void handleCellSave() {
+    if (!server.hasArg("plain")) {
+        server.send(400, "text/plain", "ERROR");
+        return;
+    }
+    DynamicJsonDocument doc(512);
+    if (deserializeJson(doc, server.arg("plain"))) {
+        server.send(400, "text/plain", "BAD_JSON");
+        return;
+    }
+    int pos = doc["cell"] | -1;
+    if (pos < 0 || pos >= MAX_CELLS) {
+        server.send(400, "text/plain", "BAD_CELL");
+        return;
+    }
+
+    int idx = doc.containsKey("index") ? doc["index"].as<int>() : cells[pos].index;
+    int ch = doc.containsKey("channel") ? doc["channel"].as<int>() : cells[pos].channel;
+    String ip = doc.containsKey("ip") ? doc["ip"].as<String>() : String(cells[pos].ip);
+    int pp = doc.containsKey("port_prm") ? doc["port_prm"].as<int>() : (int)cells[pos].port_prm;
+    int pd = doc.containsKey("port_prd") ? doc["port_prd"].as<int>() : (int)cells[pos].port_prd;
+
+    ip.trim();
+    if (!isValidHost(ip.c_str())) {
+        server.send(400, "text/plain", "BAD_IP");
+        return;
+    }
+    if (ch < 0 || ch > 8) ch = cells[pos].channel;
+    if (pp < 1 || pp > 65535) pp = cells[pos].port_prm;
+    if (pd < 1 || pd > 65535) pd = cells[pos].port_prd;
+
+    if (mode2m) {
+        // V4.6.9: группа 051953 разрешена в режиме 2M без ограничения диапазоном.
+        if (idx != GROUP_051953) {
+            int base = group2mBase(pos);
+            int mx = group2mMax(pos);
+            if (idx < base || idx > mx) idx = cells[pos].index;
+            if (idx != GROUP_051953) {
+                idx = normalizeGroup(idx);
+                if (idx < base) idx = base;
+                if (idx > mx) idx = mx;
+                if (((idx - SCAN_GROUP_MIN) % SCAN_GROUP_STEP) != 0) idx = GROUP2M_TABLE[pos];
+            }
+        }
+    } else {
+        if (idx < 0 || idx > 999999) idx = cells[pos].index;
+    }
+
+    cells[pos].index = idx;
+    cells[pos].channel = ch;
+    strncpy(cells[pos].ip, ip.c_str(), 31);
+    cells[pos].ip[31] = '\0';
+    cells[pos].port_prm = (unsigned short)pp;
+    cells[pos].port_prd = (unsigned short)pd;
+    cells[pos].enabled = true;
+
+    saveSettings();
+    if (pos == activeCell) {
+        if (mode2m) group2m = cells[pos].index;
+        applyActiveCell();
+        lastRegistrationAttempt = 0;
+    }
+    Serial.printf("CELL SAVED M%d: %s, group=%d, CH=%d, ports %d/%d\n",
+                  pos + 1, cells[pos].ip, cells[pos].index, cells[pos].channel, pp, pd);
+    server.send(200, "text/plain", "OK");
+}
+
+// Выбор активного серверного слота S1..S5: /server_set?set=N
+void handleServerSet() {
+    if (server.hasArg("set")) {
+        int pos = constrain(server.arg("set").toInt(), 0, MAX_SERVERS - 1);
+        activeServer = pos;
+        applyActiveServer();
+        lastRegistrationAttempt = 0;
+    }
+    server.send(200, "text/plain", "OK");
+}
+
+// Запись IP (и портов) в слот сервера:
+// POST /server JSON {server, ip, port_prm, port_prd}
+void handleServerSave() {
+    if (!server.hasArg("plain")) {
+        server.send(400, "text/plain", "ERROR");
+        return;
+    }
+    DynamicJsonDocument doc(512);
+    if (deserializeJson(doc, server.arg("plain"))) {
+        server.send(400, "text/plain", "BAD_JSON");
+        return;
+    }
+    int pos = doc["server"] | -1;
+    String ip = doc["ip"].as<String>();
+    ip.trim();
+
+    if (pos < 0 || pos >= MAX_SERVERS) {
+        server.send(400, "text/plain", "BAD_SERVER");
+        return;
+    }
+    if (!isValidHost(ip.c_str())) {
+        server.send(400, "text/plain", "BAD_IP");
+        return;
+    }
+
+    int pp = doc.containsKey("port_prm") ? doc["port_prm"].as<int>() : (int)servers[pos].port_prm;
+    int pd = doc.containsKey("port_prd") ? doc["port_prd"].as<int>() : (int)servers[pos].port_prd;
+    if (pp < 1 || pp > 65535) pp = DEFAULT_PORT_PRM;
+    if (pd < 1 || pd > 65535) pd = DEFAULT_PORT_PRD;
+
+    strncpy(servers[pos].ip, ip.c_str(), 31);
+    servers[pos].ip[31] = '\0';
+    servers[pos].port_prm = (unsigned short)pp;
+    servers[pos].port_prd = (unsigned short)pd;
+    servers[pos].enabled = true;
+
+    saveSettings();
+    if (pos == activeServer) {
+        applyActiveServer();
+        lastRegistrationAttempt = 0;
+    }
+    Serial.printf("SERVER SAVED S%d: %s, ports %d/%d\n", pos + 1, servers[pos].ip, pp, pd);
+    server.send(200, "text/plain", "OK");
+}
+
+// V4.6.1: кнопки − / + в режиме 2M.
+// Шаг 25 кГц строго в пределах поддиапазона активной ячейки M1..M5.
+void handleGroup() {
+    if (!mode2m) {
+        // V4.6.8: в обычном режиме (2M выключен) кнопки − / + переключают
+        // канал активной ячейки по кругу: R(0) -> 1 -> 2 -> ... -> 8 -> R(0).
+        if (server.hasArg("step")) {
+            int step = server.arg("step").toInt();
+            if (step > 0) step = 1;
+            else if (step < 0) step = -1;
+            else step = 0;
+            if (step != 0) {
+                if (scanActive) stopScan();
+                int ch = cells[activeCell].channel;
+                if (ch < 0 || ch > 8) ch = 0;
+                ch = (ch + step + 9) % 9;
+                cells[activeCell].channel = ch;
+                applyActiveCell();
+                saveSettings();
+                lastRegistrationAttempt = millis();
+                sendKeepalive();
+                Serial.printf("CHANNEL STEP: %d (M%d)\n", ch, activeCell + 1);
+            }
+            int chNow = cells[activeCell].channel;
+            String lbl = (chNow == 0) ? String("R") : String(chNow);
+            String json = "{\"ok\":true,\"channel\":" + String(chNow) +
+                          ",\"label\":\"" + lbl + "\"}";
+            server.send(200, "application/json", json);
+            return;
+        }
+        server.send(200, "application/json", "{\"ok\":false,\"reason\":\"2m_off\"}");
+        return;
+    }
+    if (scanActive) stopScan();
+
+    int g = normalizeGroup(cells[activeCell].index);
+    if (server.hasArg("set")) {
+        g = server.arg("set").toInt();
+    } else if (server.hasArg("step")) {
+        int step = server.arg("step").toInt();
+        if (step > 0) step = 1;
+        else if (step < 0) step = -1;
+        else step = 0;
+        int base = group2mBase(activeCell);
+        int mx = group2mMax(activeCell);
+        g = g + step * SCAN_GROUP_STEP;
+        if (g < base) g = base;
+        if (g > mx) g = mx;
+    }
+
+    applyGroup(g);
+    saveSettings();
+    String json = "{\"ok\":true,\"group\":" + String(activeIndex) +
+                  ",\"cell\":" + String(activeCell + 1) + "}";
+    server.send(200, "application/json", json);
+}
+
+// Включение/выключение режима 2M: /mode2m?toggle=1 или ?on=1|0
+void handleMode2M() {
+    bool turnOn;
+    if (server.hasArg("on")) turnOn = (server.arg("on").toInt() != 0);
+    else turnOn = !mode2m;
+
+    if (scanActive) stopScan();
+    if (turnOn && !mode2m) {
+        write2MCells();
+    } else if (!turnOn && mode2m) {
+        restoreCellsFromBackup();
+    }
+    server.send(200, "text/plain", mode2m ? "ON" : "OFF");
+}
+
+// Кнопка SCAN: запуск/остановка автосканирования.
+void handleScanToggle() {
+    if (scanActive) stopScan();
+    else startScan();
+    server.send(200, "text/plain", scanActive ? "ON" : "OFF");
+}
+
+// Кнопка PTT (микрофон): /ptt?state=1|0
+void handlePTT() {
+    if (server.hasArg("state")) {
+        int st = server.arg("state").toInt();
+        pttActive = (st != 0);
+        if (pttActive) {
+            toneTestActive = false;
+            micRingCount = 0;
+            micPrevX = 0.0f;
+            micPrevY = 0.0f;
+            micLastSent = 0;
+            Serial.println("PTT ON");
+        } else {
+            Serial.println("PTT OFF");
+        }
+    }
+    server.send(200, "text/plain", pttActive ? "ON" : "OFF");
+}
+
+// Тест-сигнал 1000 Гц · 5 с (кнопка 1k).
+void handleTone() {
+    if (!serverLinkOn) {
+        server.send(200, "text/plain", "LINK_OFF");
+        return;
+    }
+    toneTestActive = true;
+    toneTestStart = millis();
+    toneLastSent = 0;
+    Serial.println("Tone test: 1000 Hz, 5 s");
+    server.send(200, "text/plain", "OK");
+}
+
+// V4.5.2: кнопка питания — включение/выключение связи с сервером.
+void handlePower() {
+    serverLinkOn = !serverLinkOn;
+    if (serverLinkOn) {
+        restartServerLink();
+    } else {
+        pttActive = false;
+        toneTestActive = false;
+        udp.stop();
+        udpLocalPort = 0;
+        registered = false;
+        keepalivePending = false;
+    }
+    Serial.printf("SERVER LINK: %s\n", serverLinkOn ? "ON" : "OFF");
+    server.send(200, "text/plain", serverLinkOn ? "ON" : "OFF");
+}
+
+// Громкость, канал, эквалайзер, усиление: /control?volume=..&eq=..&...
+void handleControl() {
+    bool changed = false;
+
+    if (server.hasArg("volume")) {
+        currentVolume = constrain(server.arg("volume").toInt(), 0, 100);
+        changed = true;
+    }
+    if (server.hasArg("channel")) {
+        int ch = constrain(server.arg("channel").toInt(), 0, 8);
+        cells[activeCell].channel = ch;
+        applyActiveCell();
+        changed = true;
+    }
+    if (server.hasArg("eq")) {
+        currentEqMode = constrain(server.arg("eq").toInt(), 0, 4);
+        computeEqCoefficients();
+        changed = true;
+    }
+    if (server.hasArg("micgain")) {
+        micGain = server.arg("micgain").toFloat();
+        if (isnan(micGain) || micGain < 0.0f) micGain = 0.0f;
+        if (micGain > 10.0f) micGain = 10.0f;
+        changed = true;
+    }
+    if (server.hasArg("umzgain")) {
+        umzGain = server.arg("umzgain").toFloat();
+        if (isnan(umzGain) || umzGain < 0.0f) umzGain = 0.0f;
+        if (umzGain > 10.0f) umzGain = 10.0f;
+        changed = true;
+    }
+
+    if (changed && server.hasArg("save")) {
+        saveSettings();
+    }
+    server.send(200, "text/plain", "OK");
+}
+
+// Wi-Fi: POST /wifi JSON {ssid1..3, pass1..3, prio1..3}
+void handleWiFi() {
+    if (server.hasArg("plain")) {
+        DynamicJsonDocument doc(700);
+        if (deserializeJson(doc, server.arg("plain"))) {
+            server.send(400, "text/plain", "BAD_JSON");
+            return;
+        }
+        if (doc.containsKey("ssid1")) { strncpy(wifiNetworks[0].ssid, doc["ssid1"], 31); wifiNetworks[0].ssid[31] = '\0'; wifiNetworks[0].enabled = strlen(wifiNetworks[0].ssid) > 0; if (doc.containsKey("prio1")) wifiNetworks[0].priority = doc["prio1"].as<int>(); }
+        if (doc.containsKey("pass1")) { strncpy(wifiNetworks[0].password, doc["pass1"], 63); wifiNetworks[0].password[63] = '\0'; }
+        if (doc.containsKey("ssid2")) { strncpy(wifiNetworks[1].ssid, doc["ssid2"], 31); wifiNetworks[1].ssid[31] = '\0'; wifiNetworks[1].enabled = strlen(wifiNetworks[1].ssid) > 0; if (doc.containsKey("prio2")) wifiNetworks[1].priority = doc["prio2"].as<int>(); }
+        if (doc.containsKey("pass2")) { strncpy(wifiNetworks[1].password, doc["pass2"], 63); wifiNetworks[1].password[63] = '\0'; }
+        if (doc.containsKey("ssid3")) { strncpy(wifiNetworks[2].ssid, doc["ssid3"], 31); wifiNetworks[2].ssid[31] = '\0'; wifiNetworks[2].enabled = strlen(wifiNetworks[2].ssid) > 0; if (doc.containsKey("prio3")) wifiNetworks[2].priority = doc["prio3"].as<int>(); }
+        if (doc.containsKey("pass3")) { strncpy(wifiNetworks[2].password, doc["pass3"], 63); wifiNetworks[2].password[63] = '\0'; }
+
+        saveSettings();
+        server.send(200, "text/plain", "OK");
+        connectToWiFi();
+        return;
+    }
+    server.send(400, "text/plain", "ERROR");
+}
+
+void handleScanConnect() {
+    server.send(200, "text/plain", "OK");
+    connectToBestNetwork();
+}
+
+void handleScan() {
+    int n = WiFi.scanComplete();
+    if (n == -2) {
+        WiFi.scanNetworks(true);
+        server.send(200, "application/json", "[]");
+        return;
+    }
+    if (n == -1) {
+        server.send(200, "application/json", "[]");
+        return;
+    }
+    String json = "[";
+    for (int i = 0; i < n; i++) {
+        if (i > 0) json += ",";
+        json += "{\"ssid\":\"" + String(WiFi.SSID(i)) + "\",\"rssi\":" + String(WiFi.RSSI(i)) +
+                ",\"secured\":" + String(WiFi.encryptionType(i) != WIFI_AUTH_OPEN ? "true" : "false") + "}";
+    }
+    json += "]";
+    WiFi.scanDelete();
+    server.send(200, "application/json", json);
+}
+
+// Состояние для веб-интерфейса (обновляется каждые 0.5 с).
+void handleStatus() {
+    bool rxActiveNow = (lastPacketTime > 0) && (millis() - lastPacketTime < RX_ACTIVE_MS);
+    float peak = rxActiveNow ? peakLevel : 0.0f;
+    float db = -40.0f;
+    if (peak > 1.0f) {
+        db = 20.0f * log10f(peak / 32768.0f);
+        if (db < -40.0f) db = -40.0f;
+        if (db > 0.0f) db = 0.0f;
+    }
+    int micSeg = (int)roundf((db + 40.0f) / 40.0f * 12.0f);
+    if (micSeg < 0) micSeg = 0;
+    if (micSeg > 12) micSeg = 12;
+    if (!rxActiveNow) micSeg = 0;
+
+    String ipStr = "---";
+    if (WiFi.status() == WL_CONNECTED) ipStr = WiFi.localIP().toString();
+    else if (apMode) ipStr = WiFi.softAPIP().toString();
+
+    String json = "{";
+    json += "\"cell\":" + String(activeCell + 1) + ",";
+    json += "\"channel\":" + String(activeChannel) + ",";
+    json += "\"index\":" + String(activeIndex) + ",";
+    json += "\"group\":" + String(mode2m ? group2m : activeIndex) + ",";
+    json += "\"mode2m\":" + String(mode2m ? "true" : "false") + ",";
+    json += "\"scan\":" + String(scanActive ? "true" : "false") + ",";
+    json += "\"scanFound\":" + String(scanFound ? "true" : "false") + ",";
+    json += "\"link\":" + String(serverLinkOn ? "true" : "false") + ",";
+    json += "\"ptt\":" + String(pttActive ? "true" : "false") + ",";
+    json += "\"tone\":" + String(toneTestActive ? "true" : "false") + ",";
+    json += "\"mic\":" + String(micSeg) + ",";
+    json += "\"db\":" + String(db, 1) + ",";
+    json += "\"peak\":" + String(peak, 0) + ",";
+    json += "\"rms\":" + String(currentRMS, 1) + ",";
+    json += "\"rxActive\":" + String(rxActiveNow ? "true" : "false") + ",";
+    json += "\"server\":" + String(activeServer + 1) + ",";
+    json += "\"serverIp\":\"" + String(activeIP) + "\",";
+    json += "\"port_prm\":" + String(activePortPRM) + ",";
+    json += "\"port_prd\":" + String(activePortPRD) + ",";
+    json += "\"clients\":" + String(clientsInChannel) + ",";
+    json += "\"volume\":" + String(currentVolume) + ",";
+    json += "\"eq\":" + String(currentEqMode) + ",";
+    json += "\"micGain\":" + String(micGain, 2) + ",";
+    json += "\"umzGain\":" + String(umzGain, 2) + ",";
+    json += "\"registered\":" + String(registered ? "true" : "false") + ",";
+    json += "\"wifiConnected\":" + String(WiFi.status() == WL_CONNECTED ? "true" : "false") + ",";
+    json += "\"ssid\":\"" + String(WiFi.SSID()) + "\",";
+    json += "\"rssi\":" + String(WiFi.RSSI()) + ",";
+    json += "\"ip\":\"" + ipStr + "\",";
+    json += "\"packets\":" + String(totalPacketsReceived) + ",";
+    json += "\"bufferLevel\":" + String(rxCount) + ",";
+    json += "\"bufferMax\":" + String(RX_BUFFER_SIZE) + ",";
+    json += "\"kanal_prd\":" + String(kanal_PRD) + ",";
+    json += "\"kanal_secret\":" + String(kanal_Secret) + ",";
+    json += "\"priznak\":" + String(Priznak_pmr) + ",";
+    json += "\"version\":\"" + String(VERSION) + "\",";
+    json += "\"cells\":[";
+    for (int i = 0; i < MAX_CELLS; i++) {
+        if (i > 0) json += ",";
+        json += "{\"ch\":" + String(cells[i].channel) +
+                ",\"grp\":" + String(cells[i].index) +
+                ",\"ip\":\"" + String(cells[i].ip) + "\"" +
+                ",\"prm\":" + String(cells[i].port_prm) +
+                ",\"prd\":" + String(cells[i].port_prd) + "}";
+    }
+    json += "],\"servers\":[";
+    for (int i = 0; i < MAX_SERVERS; i++) {
+        if (i > 0) json += ",";
+        json += "{\"ip\":\"" + String(servers[i].ip) + "\"" +
+                ",\"prm\":" + String(servers[i].port_prm) +
+                ",\"prd\":" + String(servers[i].port_prd) + "}";
+    }
+    json += "]}";
+    server.send(200, "application/json", json);
+}
+
+void handleOTAStatus() {
+    String json = "{";
+    json += "\"enabled\":true,";
+    json += "\"hostname\":\"pmr-receiver\",";
+    json += "\"version\":\"" + String(VERSION) + "\",";
+    json += "\"inProgress\":" + String(otaInProgress ? "true" : "false");
+    json += "}";
+    server.send(200, "application/json", json);
+}
+
+void handleReset() {
+    initDefaultCells();
+    initDefaultServers();
+    activeCell = 0;
+    activeServer = 0;
+    mode2m = false;
+    cellsBackupValid = false;
+    currentVolume = VOLUME_DEFAULT;
+    currentEqMode = 0;
+    micGain = 0.0f;
+    umzGain = 0.0f;
+    saveSettings();
+    server.send(200, "text/plain", "OK");
+    delay(700);
+    ESP.restart();
+}
+
+void handleReboot() {
+    server.send(200, "text/plain", "OK");
+    delay(700);
+    ESP.restart();
+}
+
+void handleNotFound() {
+    server.send(404, "text/plain", "Not Found");
+}
+
+// ============================================================================
+// V4.6.1: ВЕБ-СТРАНИЦА
+// Тёмная тема по умолчанию, светлая переключается в настройках.
+// Индикатор MIC обновляется по уровню принимаемого звука (12 сегментов).
+// ============================================================================
+
+void handleRoot() {
+    server.send(200, "text/html", getWebPage());
+}
+
+String getWebPage() {
+    String html;
+    html.reserve(16000);
+    html += "<!DOCTYPE html><html lang='ru'><head><meta charset='UTF-8'>";
+    html += "<meta name='viewport' content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no'>";
+    html += "<title>PMR ESP32</title>";
+    html += R"PMR(<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0f10;color:#e8f0ef;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif}
+body.light{background:#eef3f2;color:#182221}
+.app{display:flex;align-items:flex-start;min-height:100vh}
+.mainarea{flex:1;min-width:0}
+.topbar{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;max-width:820px;margin:0 auto}
+.logo{font-size:22px;font-weight:800;letter-spacing:1px;color:#d4e7e2}
+.ver{font-size:11px;color:#6f807d}
+.topbtns{display:flex;gap:8px}
+.tbtn{width:46px;height:46px;border-radius:13px;background:#161d1e;color:#dce8e6;border:1px solid #263234;font-weight:700;font-size:15px;cursor:pointer}
+.tbtn.active{background:#0f5c4f;border-color:#17a58d;color:#bdf5e9}
+.main{max-width:820px;margin:0 auto;padding:0 16px 34px}
+.indicators{display:flex;justify-content:center;gap:24px;font-size:11px;color:#4d5b59;margin:4px 0 10px;letter-spacing:1px}
+.indicators .on{color:#21d4a7}
+.status{background:#101717;border:1px solid #1c2a2a;border-radius:16px;padding:14px 16px}
+.row1{display:flex;justify-content:space-between;font-size:12px;color:#6f807d}
+.state{color:#39c7a5}
+body.tx .status{background:#3a1111;border-color:#e04b4b;box-shadow:0 0 0 2px rgba(224,75,75,.35)}
+body.tx .status .state{color:#ff8a8a}
+body.tx .status .chline{color:#ffb3b3}
+body.tx .status .grp{color:#ffd6d6}
+body.tx .status .row1,body.tx .status .idline,body.tx .status .micline{color:#e7a9a9}
+body.light.tx .status{background:#ffecec;border-color:#e04b4b}
+body.light.tx .status .state{color:#c0392b}
+body.light.tx .status .chline,body.light.tx .status .grp{color:#8f1f1f}
+body.light.tx .status .row1,body.light.tx .status .idline,body.light.tx .status .micline{color:#a04545}
+.chline{text-align:center;font-size:27px;font-weight:800;color:#9fe6d6;margin-top:6px;letter-spacing:1px}
+.grp{text-align:center;font-size:22px;font-weight:800;letter-spacing:1px;margin-top:4px}
+.idline{text-align:center;font-size:12px;color:#93a5a2;margin-top:4px}
+.micline{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:10px;color:#7f918e;letter-spacing:1px}
+.micbar{flex:1;display:flex;gap:3px;height:10px}
+.seg{flex:1;border-radius:2px;background:#1b2a29;transition:background .12s}
+.seg.on{background:#27c7a3}
+.knobwrap{display:flex;justify-content:center;margin:18px 0 8px}
+.knob{position:relative;width:132px;height:132px;border-radius:50%;background:radial-gradient(circle at 50% 45%,#172221,#0b1111 72%);border:1px solid #223231;cursor:grab;user-select:none;touch-action:none}
+.knobc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;color:#7d908d;letter-spacing:1px;pointer-events:none}
+.knobc div:last-child{font-size:19px;font-weight:800;color:#d8b06a;margin-top:4px}
+.ptr{position:absolute;left:50%;top:8px;width:4px;height:18px;margin-left:-2px;background:#d8a54a;border-radius:2px;transform-origin:50% 58px;transform:rotate(0deg)}
+.knobticks{position:absolute;inset:0;pointer-events:none}
+.knobticks i{position:absolute;left:50%;top:5px;width:2px;height:8px;margin-left:-1px;border-radius:1px;background:#3f5250;transform-origin:50% 61px}
+.knobin{position:absolute;left:24px;top:24px;right:24px;bottom:24px;border-radius:50%;border:1px solid #223231;pointer-events:none}
+.groupctrl{display:flex;align-items:center;justify-content:center;gap:22px;margin:8px 0 12px}
+.stepbtn{width:54px;height:54px;border-radius:14px;font-size:28px;line-height:1;background:#141c1c;color:#dbe8e6;border:1px solid #233030;cursor:pointer}
+.grpsmall{font-size:13px;font-weight:700;letter-spacing:1px;color:#c9d8d5}
+.scanbtn{display:block;width:100%;padding:12px;border-radius:14px;background:#141c1c;border:1px solid #223030;color:#cfe0dd;cursor:pointer}
+.scanbtn b{display:block;letter-spacing:3px;font-size:14px}
+.scanbtn small{color:#6f817e;font-size:10px}
+.scanbtn.active{border-color:#1fbf9f;color:#8ef0dc}
+.cellsrow{display:flex;gap:6px;margin-top:12px}
+.cellbtn{flex:1;background:#111818;border:1px solid #1e2a2a;border-radius:12px;color:#8fa19f;padding:8px 2px;text-align:center;cursor:pointer}
+.cellbtn .m{font-size:14px;font-weight:800}
+.cellbtn .g{font-size:9px;color:#6d7f7c;margin-top:2px}
+.cellbtn .ch{font-size:9px;color:#5c6d6a;margin-top:1px}
+.cellbtn.active{border-color:#c99a45;background:#1a1710;color:#e0b66a}
+.pttwrap{display:flex;justify-content:center;margin-top:16px}
+.ptt{width:88px;height:88px;border-radius:50%;background:#1b3a35;border:2px solid #2a6b60;color:#8fe3d2;font-weight:800;font-size:16px;cursor:pointer;letter-spacing:1px}
+.ptt.on{background:#8f2424;border-color:#ff6b6b;color:#ffd6d6}
+.drawer{width:400px;flex:0 0 400px;height:100vh;position:sticky;top:0;overflow-y:auto;background:#0d1313;border-left:1px solid #1d2a2a;padding:14px;box-sizing:border-box}
+body.panel-hidden .drawer{display:none}
+@media (max-width:1000px){
+.drawer{position:fixed;top:0;right:0;width:min(400px,94vw);transform:translateX(105%);transition:transform .2s;display:block;z-index:20}
+.drawer.open{transform:translateX(0)}
+body.panel-hidden .drawer{display:block}
+}
+.drawerhead{display:flex;justify-content:space-between;align-items:center;font-size:15px;letter-spacing:1px;color:#bfe9df;margin-bottom:10px}
+.closebtn{background:#141d1d;border:1px solid #223131;color:#dce8e6;border-radius:8px;padding:4px 12px;cursor:pointer;font-size:16px}
+.sect{background:#101818;border:1px solid #1b2828;border-radius:12px;padding:10px;margin-bottom:10px}
+.stitle{font-size:10px;letter-spacing:1px;color:#7e918e;margin-bottom:6px}
+.srow{display:flex;justify-content:space-between;font-size:11px;color:#8fa19f;margin-bottom:4px}
+input{width:100%;background:#141d1d;border:1px solid #223131;color:#e3efed;border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:13px}
+button.wide{width:100%;background:#141d1d;border:1px solid #223131;color:#e3efed;border-radius:8px;padding:9px 10px;margin-bottom:6px;font-size:13px;cursor:pointer}
+.green{width:100%;background:#177f6c;border:1px solid #1fa48c;color:#eafff9;font-weight:700;border-radius:8px;padding:9px 10px;cursor:pointer;margin-top:2px}
+.eqrow,.minibtnrow{display:flex;gap:5px;flex-wrap:wrap}
+.eqbtn,.minibtn{flex:1;padding:7px 4px;font-size:10px;font-weight:700;border-radius:7px;background:#141d1d;border:1px solid #223131;color:#9fb3af;cursor:pointer}
+.eqbtn.active,.minibtn.active{background:#177f6c;border-color:#1fa48c;color:#eafff9}
+.two{display:flex;gap:6px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#173b34;color:#dffbf3;padding:8px 14px;border-radius:8px;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30;max-width:90%;text-align:center}
+.toast.show{opacity:1}
+body.light .status,body.light .sect,body.light .cellbtn,body.light .scanbtn,body.light .stepbtn,body.light .tbtn,body.light .drawer{background:#ffffff;border-color:#cfdbd9;color:#182221}
+body.light .logo,body.light .chline,body.light .grp,body.light .grpsmall{color:#123c34}
+body.light input,body.light button.wide,body.light .eqbtn,body.light .minibtn{background:#f2f6f5;border-color:#cfdbd9;color:#182221}
+body.light .seg{background:#dbe5e3}
+body.light .tbtn.active,body.light .scanbtn.active,body.light .eqbtn.active,body.light .minibtn.active{background:#177f6c;border-color:#1fa48c;color:#eafff9}
+body.light .cellbtn.active{background:#f6e7c8;border-color:#c99a45;color:#7a5410}
+body.light .ptt.on{background:#c0392b;border-color:#e74c3c;color:#ffffff}
+body.light .tbtn:active,body.light .stepbtn:active,body.light .scanbtn:active,body.light .cellbtn:active,body.light .eqbtn:active,body.light .minibtn:active,body.light button.wide:active,body.light .green:active,body.light .closebtn:active,body.light .ptt:active{background:#bfe8de;border-color:#177f6c;color:#0d3a31}
+.tbtn:active,.stepbtn:active,.scanbtn:active,.cellbtn:active,.eqbtn:active,.minibtn:active,button.wide:active,.green:active,.closebtn:active,.ptt:active{filter:brightness(1.35)}
+</style></head><body>
+<div class="app"><div class="mainarea">
+<header class="topbar">
+  <div><div class="logo">PMR ESP32</div><div class="ver" id="ver">v4.7.2</div></div>
+  <div class="topbtns">
+    <button id="btn2m" class="tbtn" onclick="toggle2M()">2M</button>
+    <button id="btn1k" class="tbtn" onclick="toneTest()">1k</button>
+    <button id="btnPower" class="tbtn" onclick="togglePower()">&#9211;</button>
+    <button class="tbtn" onclick="toggleSettings()">&#9776;</button>
+  </div>
+</header>
+<main class="main">
+  <div class="indicators"><span id="indTX">&#9679; TX</span><span id="indRX">&#9679; RX</span><span id="indSCAN">&#9679; SCAN</span></div>
+  <section class="status">
+    <div class="row1"><span id="stateText" class="state">&#9679; ОЖИДАНИЕ</span><span id="inChannel">В КАНАЛЕ: —</span></div>
+    <div class="chline"><span id="chText">CH 5</span> PMR</div>
+    <div class="grp" id="groupBig">ГРУППА 145000</div>
+    <div class="idline" id="myId">ВЫ: 26010</div>
+    <div class="micline"><span>MIC</span><div id="micBar" class="micbar"></div><span id="dbText">-40dB</span></div>
+  </section>
+  <div class="knobwrap"><div id="knob" class="knob"><div id="knobTicks" class="knobticks"></div><div class="knobin"></div><div id="knobPtr" class="ptr"></div><div class="knobc"><div>ГРОМКОСТЬ</div><div id="volVal">50 %</div></div></div></div>
+  <div class="groupctrl"><button class="stepbtn" onclick="stepGroup(-1)">&#8722;</button><div class="grpsmall" id="grpSmall">ГРУППА 145000</div><button class="stepbtn" onclick="stepGroup(1)">+</button></div>
+  <button id="scanBtn" class="scanbtn" onclick="toggleScan()"><b>SCAN</b><small id="scanSub">ячейки M1–M5</small></button>
+  <div class="cellsrow" id="cellsRow"></div>
+  <div class="pttwrap"><button id="pttBtn" class="ptt" onpointerdown="pttDown(event)" onpointerup="pttUp(event)" onpointerleave="pttUp(event)" ondblclick="pttDbl()">PTT</button></div>
+</main>
+</div>
+<aside id="drawer" class="drawer">
+  <div class="drawerhead"><b>НАСТРОЙКИ</b><button class="closebtn" onclick="toggleSettings()">&#215;</button></div>
+  <div class="sect"><div class="stitle">ОФОРМЛЕНИЕ</div><button class="wide" id="themeBtn" onclick="toggleTheme()">Тема: тёмная</button></div>
+  <div class="sect"><div class="srow"><span>ГРОМКОСТЬ</span><span id="volVal2">50 %</span></div><input id="volSlider" type="range" min="0" max="100" value="50" oninput="setVolume(this.value)" onchange="saveVolume()"></div>
+  <div class="sect"><div class="stitle">УСИЛЕНИЕ</div>
+    <div style="font-size:11px;color:#7e918e;margin-bottom:4px;">Микрофон, ×</div><input id="micGain" type="number" step="0.1" min="0" max="10" value="0">
+    <div style="font-size:11px;color:#7e918e;margin-bottom:4px;">УНЧ, ×</div><input id="umzGain" type="number" step="0.1" min="0" max="10" value="0">
+    <div style="font-size:10px;color:#6f817e;margin-bottom:6px;">0 — без усиления, 2.0 — усиление в 2 раза.</div>
+    <button class="green" onclick="saveGain()">Сохранить усиление</button></div>
+  <div class="sect"><div class="stitle">ЭКВАЛАЙЗЕР</div><div class="eqrow" id="eqRow"></div></div>
+  <div class="sect"><div class="stitle">ЗАПИСЬ ЯЧЕЙКИ <span id="editCellLabel">M1</span></div>
+    <div class="minibtnrow" id="editCellBtns"></div>
+    <input id="eCellIp" placeholder="IP или домен">
+    <input id="eCellIndex" type="number" placeholder="Группа (145000 или 051953)">
+    <input id="eCellCh" type="number" min="0" max="8" placeholder="Канал 0–8 (0 = R)">
+    <div class="two"><input id="eCellPrm" type="number" placeholder="Порт 26010"><input id="eCellPrd" type="number" placeholder="Порт 15000"></div>
+    <button class="green" onclick="saveCell()">Записать в ячейку</button></div>
+  <div class="sect"><div class="stitle">СЕРВЕРНЫЙ СЛОТ <span id="editSrvLabel">S1</span></div>
+    <div class="minibtnrow" id="editSrvBtns"></div>
+    <input id="eSrvIp" placeholder="IP или домен">
+    <div class="two"><input id="eSrvPrm" type="number" placeholder="Порт 26010"><input id="eSrvPrd" type="number" placeholder="Порт 15000"></div>
+    <button class="green" onclick="saveServer()">Записать сервер</button></div>
+  <div class="sect"><div class="stitle">WI-FI</div><div id="wifiInfo" style="font-size:11px;color:#8ea19e;margin-bottom:6px;"></div><button class="wide" onclick="scanAndConnect()">Подключиться к лучшей сети</button></div>
+  <div class="sect"><div class="stitle">СЛУЖЕБНОЕ</div><button class="wide" onclick="rebootDevice()">Перезагрузить</button></div>
+</aside></div>
+<div id="toast" class="toast"></div>
+<script>
+let S=null, editCell=0, editSrv=0, pttLatch=false, knobDrag=false, knobStartY=0, knobStartVol=50, knobLastSend=0, volHoldUntil=0, volLocal=50;
+const EQN=['NORMAL','BASS','TREBLE','VOCAL','LOUD'];
+const $=function(id){return document.getElementById(id);};
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},1800);}
+function toggleSettings(){if(window.innerWidth>1000){document.body.classList.toggle('panel-hidden');}else{$('drawer').classList.toggle('open');}}
+function toggleTheme(){document.body.classList.toggle('light');const l=document.body.classList.contains('light');$('themeBtn').textContent='Тема: '+(l?'светлая':'тёмная');try{localStorage.setItem('pmrTheme',l?'light':'dark');}catch(e){}}
+(function(){try{if(localStorage.getItem('pmrTheme')==='light'){document.body.classList.add('light');$('themeBtn').textContent='Тема: светлая';}}catch(e){}})();
+(function(){let h='';for(let i=0;i<12;i++)h+='<span class="seg"></span>';$('micBar').innerHTML=h;})();
+(function(){let h='';for(let i=0;i<5;i++)h+='<button class="eqbtn" onclick="setEQ('+i+')">'+EQN[i]+'</button>';$('eqRow').innerHTML=h;})();
+(function(){let h='';for(let i=0;i<5;i++)h+='<div class="cellbtn" id="cellb'+i+'" onclick="selectCell('+i+')"><div class="m">M'+(i+1)+'</div><div class="g" id="cellg'+i+'">—</div><div class="ch" id="cellc'+i+'">—</div></div>';$('cellsRow').innerHTML=h;})();
+(function(){let h='';for(let i=0;i<5;i++)h+='<button class="minibtn" id="ecb'+i+'" onclick="pickEditCell('+i+')">M'+(i+1)+'</button>';$('editCellBtns').innerHTML=h;h='';for(let i=0;i<5;i++)h+='<button class="minibtn" id="esb'+i+'" onclick="pickEditSrv('+i+')">S'+(i+1)+'</button>';$('editSrvBtns').innerHTML=h;})();
+(function(){let h='';for(let i=0;i<33;i++)h+='<i style="transform:rotate('+(-135+i*8.4375)+'deg)"></i>';$('knobTicks').innerHTML=h;})();
+function pickEditCell(n){editCell=n;$('editCellLabel').textContent='M'+(n+1);updateStatus();}
+function pickEditSrv(n){editSrv=n;$('editSrvLabel').textContent='S'+(n+1);fetchT('/server_set?set='+n).then(function(){toast('Сервер S'+(n+1)+' применён');updateStatus();});}
+function fetchT(u){return fetch(u,{cache:'no-store'}).then(function(r){return r.text();});}
+function toggle2M(){fetchT('/mode2m?toggle=1').then(function(){updateStatus();});}
+function togglePower(){fetchT('/power').then(function(){updateStatus();});}
+function toggleScan(){fetchT('/scan_toggle').then(function(){updateStatus();});}
+function toneTest(){fetchT('/tone').then(function(t){if(t==='OK'){$('btn1k').classList.add('active');document.body.classList.add('tx');$('stateText').textContent='● ПЕРЕДАЧА';}toast(t==='OK'?'Тест 1000 Гц · 5 с':'Связь с сервером выключена');});}
+function applyVolumeLocal(v){v=Math.max(0,Math.min(100,Math.round(v)));volLocal=v;$('volVal').textContent=v+' %';$('volVal2').textContent=v+' %';$('volSlider').value=v;if(S)S.volume=v;drawKnob();}
+function setVolume(v){applyVolumeLocal(v);volHoldUntil=Date.now()+900;fetch('/control?volume='+Math.round(v));}
+function saveVolume(){volHoldUntil=Date.now()+900;fetch('/control?volume='+$('volSlider').value+'&save=1');}
+function stepGroup(d){if(!S)return;fetch('/group?step='+d).then(function(r){return r.json();}).then(function(j){if(j.ok){if(S&&S.mode2m){toast('Группа '+j.group);}else{toast('Канал '+(j.channel===0?'R':j.channel));}updateStatus();}});}
+function saveGain(){fetch('/control?save=1&micgain='+encodeURIComponent($('micGain').value)+'&umzgain='+encodeURIComponent($('umzGain').value)).then(function(){toast('Усиление сохранено');});}
+function setEQ(e){fetch('/control?eq='+e+'&save=1').then(function(){updateStatus();});}
+function saveCell(){const d={cell:editCell,ip:$('eCellIp').value.trim(),index:parseInt($('eCellIndex').value)||0,channel:(isNaN(parseInt($('eCellCh').value))?5:parseInt($('eCellCh').value)),port_prm:parseInt($('eCellPrm').value)||26010,port_prd:parseInt($('eCellPrd').value)||15000};fetch('/cell',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(function(r){return r.text();}).then(function(t){toast(t==='OK'?'Записано в M'+(editCell+1):'Ошибка: '+t);updateStatus();});}
+function saveServer(){const d={server:editSrv,ip:$('eSrvIp').value.trim(),port_prm:parseInt($('eSrvPrm').value)||26010,port_prd:parseInt($('eSrvPrd').value)||15000};fetch('/server',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(function(r){return r.text();}).then(function(t){toast(t==='OK'?'Сервер S'+(editSrv+1)+' сохранён':'Ошибка: '+t);updateStatus();});}
+function selectCell(n){editCell=n;for(let i=0;i<5;i++){const b=$('cellb'+i);if(b)b.classList.toggle('active',i===n);}fetchT('/cell_set?set='+n).then(function(){updateStatus();setTimeout(function(){if(S&&S.cells&&S.cells[n]){const c=S.cells[n];toast('M'+(n+1)+': группа '+c.grp+', канал '+(c.ch===0?'R':c.ch));}},350);});}
+function selectServer(n){editSrv=n;fetchT('/server_set?set='+n).then(function(){updateStatus();});}
+function pttDown(e){if(pttLatch)return;fetchT('/ptt?state=1').then(function(){updateStatus();});}
+function pttUp(e){if(pttLatch)return;fetchT('/ptt?state=0').then(function(){updateStatus();});}
+function pttDbl(){pttLatch=!pttLatch;fetchT('/ptt?state='+(pttLatch?1:0)).then(function(){toast(pttLatch?'PTT зафиксирован':'PTT отпущен');updateStatus();});}
+function scanAndConnect(){fetchT('/scan_connect').then(function(){toast('Подключение...');});}
+function rebootDevice(){if(confirm('Перезагрузить устройство?')){fetch('/reboot',{method:'POST'}).then(function(){toast('Перезагрузка...');});}}
+function drawKnob(){const v=S?S.volume:50;const ptr=$('knobPtr');if(ptr)ptr.style.transform='rotate('+(-135+v*2.7)+'deg)';}
+const knob=$('knob');
+function knobAngle(e){const r=knob.getBoundingClientRect();const cx=r.left+r.width/2,cy=r.top+r.height/2;return Math.atan2(e.clientX-cx,cy-e.clientY)*180/Math.PI;}
+function knobVol(e){const a=knobAngle(e);return Math.max(0,Math.min(100,Math.round((a+135)/270*100)));}
+knob.addEventListener('pointerdown',function(e){if(e.button!==undefined&&e.button!==0)return;knobDrag=true;knobLastSend=0;if(knob.setPointerCapture)knob.setPointerCapture(e.pointerId);const v=knobVol(e);applyVolumeLocal(v);volHoldUntil=Date.now()+900;fetch('/control?volume='+v);e.preventDefault();});
+knob.addEventListener('pointermove',function(e){if(!knobDrag)return;const v=knobVol(e);applyVolumeLocal(v);volHoldUntil=Date.now()+900;const now=Date.now();if(now-knobLastSend>=90){knobLastSend=now;fetch('/control?volume='+v);}});
+function knobEnd(e){if(!knobDrag)return;knobDrag=false;const v=volLocal;volHoldUntil=Date.now()+900;fetch('/control?volume='+v+'&save=1');}
+knob.addEventListener('pointerup',knobEnd);
+knob.addEventListener('pointercancel',knobEnd);
+let knobWheelT=null;
+knob.addEventListener('wheel',function(e){e.preventDefault();const v=Math.max(0,Math.min(100,Math.round(volLocal+(e.deltaY<0?2:-2))));applyVolumeLocal(v);volHoldUntil=Date.now()+900;fetch('/control?volume='+v);if(knobWheelT)clearTimeout(knobWheelT);knobWheelT=setTimeout(function(){fetch('/control?volume='+volLocal+'&save=1');},400);},{passive:false});
+function setVal(id,v){const el=$(id);if(el&&document.activeElement!==el)el.value=v;}
+function updateStatus(){fetch('/status',{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
+  S=d;
+  $('ver').textContent='v'+d.version;
+  $('chText').textContent='CH '+(d.channel===0?'R':d.channel);
+  $('groupBig').textContent='ГРУППА '+d.group;
+  $('grpSmall').textContent='ГРУППА '+d.group;
+  $('myId').textContent='ВЫ: '+d.port_prm;
+  $('inChannel').textContent='В КАНАЛЕ: '+(d.clients>=0?d.clients:'—');
+  const tx=d.ptt||d.tone;
+  $('stateText').textContent=tx?'● ПЕРЕДАЧА':(d.rxActive?'● ПРИЁМ':'● ОЖИДАНИЕ');
+  document.body.classList.toggle('tx',tx);
+  $('btn2m').classList.toggle('active',d.mode2m);
+  $('btn1k').classList.toggle('active',d.tone);
+  $('btnPower').classList.toggle('active',d.link);
+  $('pttBtn').classList.toggle('on',d.ptt);
+  $('indTX').classList.toggle('on',tx);
+  $('indRX').classList.toggle('on',d.rxActive);
+  $('indSCAN').classList.toggle('on',d.scan);
+  $('scanSub').textContent=d.mode2m?'группы 144000–146000':'ячейки M1–M5';
+  $('scanBtn').classList.toggle('active',d.scan);
+  const segs=$('micBar').children;
+  for(let i=0;i<segs.length;i++)segs[i].className='seg'+(i<d.mic?' on':'');
+  $('dbText').textContent=(d.db<=-39.9?'-40':Math.round(d.db))+'dB';
+  for(let i=0;i<d.cells.length;i++){const c=d.cells[i];const b=$('cellb'+i);if(!b)continue;b.classList.toggle('active',i===d.cell-1);$('cellg'+i).textContent='гр. '+c.grp;$('cellc'+i).textContent='канал '+(c.ch===0?'R':c.ch);}
+  if(!knobDrag && Date.now()>volHoldUntil){volLocal=d.volume;$('volVal').textContent=d.volume+' %';$('volVal2').textContent=d.volume+' %';if(document.activeElement!==$('volSlider'))$('volSlider').value=d.volume;drawKnob();}
+  const eqb=$('eqRow').children;
+  for(let i=0;i<eqb.length;i++)eqb[i].classList.toggle('active',i===d.eq);
+  if(document.activeElement!==$('micGain'))$('micGain').value=d.micGain;
+  if(document.activeElement!==$('umzGain'))$('umzGain').value=d.umzGain;
+  const ec=d.cells[editCell];
+  if(ec){$('editCellLabel').textContent='M'+(editCell+1);setVal('eCellIp',ec.ip);setVal('eCellIndex',ec.grp);setVal('eCellCh',ec.ch);setVal('eCellPrm',ec.prm);setVal('eCellPrd',ec.prd);}
+  for(let i=0;i<5;i++){const b=$('ecb'+i);if(b)b.classList.toggle('active',i===editCell);}
+  const es=d.servers[editSrv];
+  if(es){$('editSrvLabel').textContent='S'+(editSrv+1);setVal('eSrvIp',es.ip);setVal('eSrvPrm',es.prm);setVal('eSrvPrd',es.prd);}
+  for(let i=0;i<5;i++){const b=$('esb'+i);if(b)b.classList.toggle('active',i===editSrv);}
+  $('wifiInfo').textContent=(d.wifiConnected?'Wi-Fi: '+d.ssid+' ('+d.rssi+' dBm)':'Wi-Fi отключён')+' · IP: '+d.ip;
+}).catch(function(){});}
+updateStatus();
+setInterval(updateStatus,500);
+</script></body></html>)PMR";
+    return html;
+}
+
+// ============================================================================
+// V4.6.1: ВЕБ-СЕРВЕР
+// ============================================================================
+
+void setupWebServer() {
+    server.on("/", HTTP_GET, handleRoot);
+    server.on("/status", HTTP_GET, handleStatus);
+    server.on("/control", HTTP_GET, handleControl);
+    server.on("/cell_set", HTTP_GET, handleCellSet);
+    server.on("/cell", HTTP_POST, handleCellSave);
+    server.on("/server_set", HTTP_GET, handleServerSet);
+    server.on("/server", HTTP_POST, handleServerSave);
+    server.on("/group", HTTP_GET, handleGroup);
+    server.on("/mode2m", HTTP_GET, handleMode2M);
+    server.on("/scan_toggle", HTTP_GET, handleScanToggle);
+    server.on("/ptt", HTTP_GET, handlePTT);
+    server.on("/tone", HTTP_GET, handleTone);
+    server.on("/power", HTTP_GET, handlePower);
+    server.on("/wifi", HTTP_POST, handleWiFi);
+    server.on("/scan", HTTP_GET, handleScan);
+    server.on("/scan_connect", HTTP_GET, handleScanConnect);
+    server.on("/ota_status", HTTP_GET, handleOTAStatus);
+    server.on("/reset", HTTP_POST, handleReset);
+    server.on("/reboot", HTTP_POST, handleReboot);
+    server.onNotFound(handleNotFound);
+    server.begin();
+    Serial.println("Web server started on port 80");
 }
