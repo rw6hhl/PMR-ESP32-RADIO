@@ -2727,9 +2727,9 @@ void handleStatus() {
         if (db < -40.0f) db = -40.0f;
         if (db > 0.0f) db = 0.0f;
     }
-    int micSeg = (int)roundf((db + 40.0f) / 40.0f * 12.0f);
+    int micSeg = (int)roundf((db + 40.0f) / 40.0f * 20.0f);
     if (micSeg < 0) micSeg = 0;
-    if (micSeg > 12) micSeg = 12;
+    if (micSeg > 20) micSeg = 20;
     if (!rxActiveNow) micSeg = 0;
 
     String ipStr = "---";
@@ -2842,10 +2842,10 @@ void handleRoot() {
 
 String getWebPage() {
     String html;
-    html.reserve(16000);
+    html.reserve(48000);
     html += "<!DOCTYPE html><html lang='ru'><head><meta charset='UTF-8'>";
     html += "<meta name='viewport' content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no'>";
-    html += "<title>PMR ESP32</title>";
+    html += "<title>PMR RADIO+</title>";
     html += R"PMR(<style>
 *{box-sizing:border-box}
 body{margin:0;background:#0b0f10;color:#e8f0ef;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif}
@@ -2962,31 +2962,244 @@ body.light .app{background:#eef3f2;border-color:#cfdbd9}
 .ptt{width:82px;height:82px;font-size:15px}
 .drawer{padding:10px;box-shadow:-6px 0 24px rgba(0,0,0,.45)}
 }
+</style><style>
+/* V4.7.2 target UI */
+html,body{margin:0}
+body{background:#20262c;color:#e8eef0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+body.light{background:#eef3f2;color:#182221}
+.app{display:flex;align-items:flex-start;min-height:100vh;background:#22282c;background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.02) 0 1px,transparent 1px 4px),linear-gradient(180deg,#272d34,#1b2026)}
+.mainarea{flex:1;min-width:0}
+.topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:16px 18px 4px;max-width:560px;margin:0 auto}
+.logo{display:flex;align-items:center;gap:8px;font-size:25px;font-weight:900;letter-spacing:.4px;color:#f4f8f9;line-height:1.05}
+.ver{font-size:12px;color:#93a2ac;margin-top:5px}
+.hlock{display:inline-block;position:relative;width:13px;height:10px;border:2px solid #586772;border-radius:2px;margin-left:2px;transition:border-color .2s,background .2s;flex:none}
+.hlock::before{content:'';position:absolute;left:1px;top:-8px;width:7px;height:7px;border:2px solid #586772;border-bottom:none;border-radius:5px 5px 0 0;box-sizing:border-box}
+.hlock.on{border-color:#3ddba9;background:rgba(61,219,169,.16)}
+.hlock.on::before{border-color:#3ddba9}
+.topbtns{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.tbtn{height:48px;min-width:62px;padding:0 14px;border-radius:24px;background:linear-gradient(180deg,#3d4650,#29313a);color:#f0f5f7;border:1px solid #4d5964;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.09);letter-spacing:.4px}
+.tbtn.small{min-width:42px;padding:0 9px;font-size:11px}
+.tbtn.round{width:50px;min-width:50px;height:50px;padding:0;border-radius:50%;font-size:21px;display:flex;align-items:center;justify-content:center}
+.tbtn svg{width:22px;height:22px;display:block}
+.tbtn.menu{width:46px;min-width:46px;height:48px;padding:0;border-radius:13px;font-size:21px;line-height:1;display:flex;align-items:center;justify-content:center}
+.tbtn.active{background:linear-gradient(180deg,#2f958a,#1d615c);border-color:#52d6c8;color:#f4fffc;box-shadow:0 0 0 1px rgba(73,215,196,.3),0 3px 0 rgba(0,0,0,.32)}
+.tbtn.power.active{background:linear-gradient(180deg,#2c7b73,#1f5550);border-color:#49e4b6;color:#69f2c6;box-shadow:0 0 12px rgba(62,221,170,.42),0 3px 0 rgba(0,0,0,.32)}
+.tbtn.t1k.active{background:linear-gradient(180deg,#cf4141,#932424);border-color:#ff8580;color:#ffe9e9}
+.main{max-width:560px;margin:0 auto;padding:0 14px 30px}
+.indicators{display:flex;justify-content:center;gap:26px;font-size:13px;font-weight:800;letter-spacing:1.1px;color:#84929b;margin:5px 0 12px}
+.ind{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.ind i{display:inline-block;width:11px;height:11px;border-radius:50%;background:#4d5861;box-shadow:inset 0 4px 5px rgba(0,0,0,.55)}
+#indSRV.on{color:#f2f8f9}#indSRV.on i{background:#38d8a7;box-shadow:0 0 9px rgba(56,216,167,.7)}
+#indTX.on{color:#f2f8f9}#indTX.on i{background:#ff5252;box-shadow:0 0 9px rgba(255,82,82,.7)}
+#indRX.on{color:#f2f8f9}#indRX.on i{background:#4be08e;box-shadow:0 0 9px rgba(75,224,142,.7)}
+#indSCAN.on{color:#f2f8f9}#indSCAN.on i{background:#f0b83f;box-shadow:0 0 9px rgba(240,184,63,.7)}
+.status{position:relative;background:linear-gradient(180deg,#126b4e 0%,#0a4432 55%,#0a2a20 100%);border:2px solid #070c0d;border-radius:18px;padding:18px 20px 18px;box-shadow:0 8px 22px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08)}
+body.tx .status{background:linear-gradient(180deg,#6b1f1c 0%,#45120f 55%,#2b0c0b 100%);border-color:#1c0807;box-shadow:0 8px 22px rgba(0,0,0,.35),0 0 0 1px rgba(224,75,75,.25),inset 0 1px 0 rgba(255,255,255,.06)}
+.status .row1{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;font-weight:800;letter-spacing:.5px;color:#cdebe2}
+.state{color:#d6f1e9}
+body.tx .status .row1,body.tx .state{color:#f2cac6}
+.status .chbox{display:flex;align-items:center;justify-content:center;gap:18px;margin:22px 0 8px}
+.chside{font-size:14px;font-weight:800;color:#d0ede5;width:38px}
+.chside:first-child{text-align:right}.chside:last-child{text-align:left}
+#chText{font-size:100px;font-weight:900;line-height:.88;color:#f1fcf8;letter-spacing:-2px;min-width:78px;text-align:center}
+body.tx .chside,body.tx #chText{color:#ffe3df}
+.status .grp{text-align:center;font-size:24px;font-weight:800;letter-spacing:.8px;color:#f1fcf8;margin-top:6px}
+body.tx .status .grp{color:#ffe3df}
+.lock{display:inline-block;position:relative;width:11px;height:9px;border:2px solid #c6f2e5;border-radius:2px;margin-left:6px;vertical-align:middle;opacity:.45}
+.lock::before{content:'';position:absolute;left:1px;top:-7px;width:5px;height:6px;border:2px solid #c6f2e5;border-bottom:none;border-radius:4px 4px 0 0;box-sizing:border-box}
+.lock.on{opacity:1}
+body.tx .lock,body.tx .lock::before{border-color:#ffd6d2}
+.idline{text-align:center;font-size:13px;font-weight:700;letter-spacing:.4px;color:#dbf2ec;margin-top:16px}
+.srvline{text-align:center;font-size:13px;font-weight:600;color:#c3e8de;margin-top:8px;word-break:break-all}
+.lastline{text-align:center;font-size:13px;font-weight:700;color:#dbf2ec;margin-top:20px;min-height:18px}
+body.tx .idline,body.tx .srvline,body.tx .lastline{color:#f4d2ce}
+.micline{display:flex;align-items:center;gap:9px;margin-top:18px;font-size:11px;font-weight:700;letter-spacing:.8px;color:#c9ebe1}
+body.tx .micline{color:#f2cbc7}
+.micbar{flex:1;display:flex;gap:3px;height:14px}
+.seg{flex:1;border-radius:2px;background:rgba(0,0,0,.35);transition:background .12s}
+.seg.on{background:#9ef1df}
+body.tx .seg.on{background:#ffb7b1}
+.sidetab{position:absolute;top:108px;width:48px;height:150px;padding:0;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;background:linear-gradient(180deg,#38a4a3,#1e7072);color:#f4fffd;font-size:12px;font-weight:800;letter-spacing:.6px;cursor:pointer;touch-action:none;user-select:none;z-index:2;box-shadow:0 3px 10px rgba(0,0,0,.35);font-family:inherit}
+.sidetab.left{left:-15px;border-radius:0 30px 30px 0}
+.sidetab.right{right:-15px;border-radius:30px 0 0 30px}
+.sidetab svg{width:22px;height:22px;display:block}
+body.tx .sidetab{background:linear-gradient(180deg,#e45656,#b62f2f)}
+.sidetab:active{filter:brightness(1.16)}
+.chrow{display:flex;align-items:center;justify-content:center;gap:12px;margin:20px 0 14px}
+.chevbtn{flex:1 1 80px;max-width:150px;height:66px;border-radius:14px;background:linear-gradient(180deg,#424c56,#29313a);border:1px solid #4f5a65;color:#f2f6f8;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 0 rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.08)}
+.chevbtn svg{width:34px;height:24px;display:block}
+.knobwrap{display:flex;justify-content:center;flex:none}
+.knob{position:relative;width:172px;height:172px;border-radius:50%;background:radial-gradient(circle at 50% 38%,#535e67 0%,#3a434c 44%,#232b32 78%,#151b20 100%);border:2px solid #5c6873;box-shadow:0 6px 16px rgba(0,0,0,.5),inset 0 3px 8px rgba(255,255,255,.14),inset 0 -5px 10px rgba(0,0,0,.4);cursor:grab;user-select:none;touch-action:none}
+.knobc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#c7d4dc;letter-spacing:.5px;pointer-events:none;text-align:center;z-index:2}
+.knobc div:last-child{font-size:19px;font-weight:800;color:#f0ba4e;margin-top:4px}
+.ptr{position:absolute;left:50%;top:9px;width:6px;height:22px;margin-left:-3px;background:#feba24;border-radius:2px;transform-origin:50% 77px;box-shadow:0 0 6px rgba(254,186,36,.45);z-index:3}
+.knobticks{position:absolute;inset:-17px;pointer-events:none}
+.knobticks i{position:absolute;left:50%;top:0;width:5px;height:10px;margin-left:-2.5px;border-radius:1px;background:#8b98a2;transform-origin:50% 103px}
+.knobin{position:absolute;left:26px;top:26px;right:26px;bottom:26px;border-radius:50%;border:1px solid #5f6b75;background:radial-gradient(circle at 50% 32%,#48535d,#2c343c 72%);pointer-events:none}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.btnrow{display:flex;gap:12px;margin:4px 0 12px}
+.bigbtn{flex:1;min-height:70px;border-radius:14px;background:linear-gradient(180deg,#434d57,#2a323a);border:1px solid #505b66;color:#f2f6f8;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 3px 0 rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.08);font-family:inherit}
+.bigbtn b{font-size:16px;font-weight:800;letter-spacing:2px}
+.bigbtn small{font-size:9px;color:#99a8b0;font-weight:600;letter-spacing:.2px}
+.bigbtn.active{border-color:#39e0c2;color:#eafffb;box-shadow:0 0 0 1px rgba(57,224,194,.45),0 3px 0 rgba(0,0,0,.32)}
+.cellsrow{display:flex;gap:7px;margin-top:0}
+.cellbtn{flex:1;min-width:0;height:104px;padding:11px 2px 8px;text-align:center;cursor:pointer;border-radius:14px;background:linear-gradient(180deg,#48525d,#2c343c);border:1px solid #57636e;color:#f0f5f7;box-shadow:0 3px 0 rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.06)}
+.cellbtn .m{font-size:17px;font-weight:800;letter-spacing:.3px}
+.cellbtn .g{font-size:10px;color:#c1ced4;margin-top:16px;line-height:1.25;word-break:break-word}
+.cellbtn .ch{font-size:9px;color:#98a7af;margin-top:2px}
+.cellbtn.active{border:2px solid #dca841;background:linear-gradient(180deg,#463823,#211b12);color:#ffd27a}
+.cellbtn.active .g{color:#e3c68f}
+.cellbtn.active .ch{color:#c0a97a}
+.pttwrap{margin-top:14px}
+.pttbig{width:100%;min-height:150px;border-radius:22px;padding:18px 14px 14px;background:linear-gradient(180deg,#3aacab 0%,#248a88 45%,#1a6f6e 100%);border:1px solid #4ac9c2;color:#f5fffd;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;box-shadow:0 6px 16px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.16);touch-action:none;user-select:none;font-family:inherit}
+.pttmain{display:flex;align-items:center;justify-content:center;gap:12px;font-size:27px;font-weight:900;letter-spacing:2px}
+.pttmain svg{width:30px;height:30px;display:block}
+.ptthint{font-size:12px;font-weight:600;color:#d7f4f0;letter-spacing:.2px;text-align:center}
+body.tx .pttbig,.pttbig.on{background:linear-gradient(180deg,#ea5858 0%,#d43c3c 50%,#bd2222 100%);border-color:#ff817b;box-shadow:0 6px 16px rgba(0,0,0,.35),0 0 18px rgba(232,80,80,.35),inset 0 1px 0 rgba(255,255,255,.16)}
+.pttbig:active{filter:brightness(1.12)}
+.drawer{width:400px;flex:0 0 400px;height:100vh;position:sticky;top:0;overflow-y:auto;background:#171d23;border-left:1px solid #2a343d;padding:14px;box-sizing:border-box}
+body.panel-hidden .drawer{display:none}
+@media (max-width:1000px){
+.drawer{position:fixed;top:0;right:0;width:min(400px,94vw);transform:translateX(105%);transition:transform .2s;display:block;z-index:20;box-shadow:-6px 0 24px rgba(0,0,0,.45)}
+.drawer.open{transform:translateX(0)}
+body.panel-hidden .drawer{display:block}
+}
+.drawerhead{display:flex;justify-content:space-between;align-items:center;font-size:15px;letter-spacing:1px;color:#d9f1ea;margin-bottom:10px}
+.closebtn{background:#1c242b;border:1px solid #2f3b45;color:#dce8e6;border-radius:8px;padding:4px 12px;cursor:pointer;font-size:16px}
+.sect{background:#1c232a;border:1px solid #2c3741;border-radius:12px;padding:10px;margin-bottom:10px}
+.stitle{font-size:10px;letter-spacing:1px;color:#8ea0ab;margin-bottom:6px}
+.srow{display:flex;justify-content:space-between;font-size:11px;color:#a9b8bf;margin-bottom:4px}
+input{width:100%;background:#232c34;border:1px solid #34414c;color:#e8f1f3;border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:13px}
+button.wide{width:100%;background:#232c34;border:1px solid #34414c;color:#e8f1f3;border-radius:8px;padding:9px 10px;margin-bottom:6px;font-size:13px;cursor:pointer}
+.green{width:100%;background:#177f6c;border:1px solid #1fa48c;color:#eafff9;font-weight:700;border-radius:8px;padding:9px 10px;cursor:pointer;margin-top:2px}
+.eqrow,.minibtnrow{display:flex;gap:5px;flex-wrap:wrap}
+.eqbtn,.minibtn{flex:1;padding:7px 4px;font-size:10px;font-weight:700;border-radius:7px;background:#232c34;border:1px solid #34414c;color:#a9bcc6;cursor:pointer}
+.eqbtn.active,.minibtn.active{background:#177f6c;border-color:#1fa48c;color:#eafff9}
+.two{display:flex;gap:6px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1c4d45;color:#e8fffa;padding:9px 14px;border-radius:9px;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30;max-width:90%;text-align:center}
+.toast.show{opacity:1}
+body.light .app{background:#eef3f2;background-image:none}
+body.light .logo{color:#182221}
+body.light .ver{color:#637571}
+body.light .hlock,body.light .hlock::before{border-color:#849792}
+body.light .hlock.on{border-color:#118d70}
+body.light .hlock.on::before{border-color:#118d70}
+body.light .tbtn,body.light .chevbtn,body.light .bigbtn,body.light .cellbtn{background:#ffffff;border-color:#cfdbd9;color:#182221;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+body.light .tbtn.active,body.light .bigbtn.active{background:#177f6c;border-color:#1fa48c;color:#eafff9}
+body.light .tbtn.power.active{background:#d8f3eb;border-color:#177f6c;color:#0f6f5a;box-shadow:none}
+body.light .tbtn.t1k.active{background:#fde2e2;border-color:#d33b3b;color:#a41f1f}
+body.light .indicators{color:#7b8b87}
+body.light .ind i{background:#c3d1ce}
+body.light .ind.on{color:#182221}
+body.light .status{background:linear-gradient(180deg,#e8f7f1,#d0ece3);border-color:#a5cbc0;box-shadow:0 6px 18px rgba(0,0,0,.08);color:#123c34}
+body.light.tx .status{background:linear-gradient(180deg,#ffe7e5,#fbd2cf);border-color:#e6a4a0}
+body.light .status .row1,body.light .state,body.light .idline,body.light .srvline,body.light .lastline,body.light .micline,body.light .chside,body.light .status .grp,body.light #chText{color:#123c34}
+body.light.tx .status .row1,body.light.tx .state,body.light.tx .idline,body.light.tx .srvline,body.light.tx .lastline,body.light.tx .micline,body.light.tx .chside,body.light.tx #chText,body.light.tx .status .grp{color:#8f1f1f}
+body.light .lock,body.light .lock::before{border-color:#2a6b60}
+body.light.tx .lock,body.light.tx .lock::before{border-color:#8f1f1f}
+body.light .seg{background:#b9d7ce}
+body.light .seg.on{background:#128a6f}
+body.light.tx .seg.on{background:#c0392b}
+body.light .sidetab{background:linear-gradient(180deg,#3aa6a4,#227c7d)}
+body.light.tx .sidetab{background:linear-gradient(180deg,#d94b4b,#b62f2f)}
+body.light .cellbtn.active{background:#f6e7c8;border-color:#c99a45;color:#7a5410}
+body.light .cellbtn.active .g,body.light .cellbtn.active .ch{color:#7a5410}
+body.light .pttbig{background:linear-gradient(180deg,#3cb4b0,#228886);border-color:#177f6c;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.12)}
+body.light.tx .pttbig,body.light .pttbig.on{background:linear-gradient(180deg,#d94b4b,#b62f2f);border-color:#c0392b;color:#fff;box-shadow:0 4px 12px rgba(192,57,43,.25)}
+body.light .drawer,body.light .sect{background:#ffffff;border-color:#cfdbd9;color:#182221}
+body.light .drawerhead,body.light .stitle,body.light .srow{color:#5b6f6b}
+body.light input,body.light button.wide,body.light .eqbtn,body.light .minibtn{background:#f2f6f5;border-color:#cfdbd9;color:#182221}
+body.light .eqbtn.active,body.light .minibtn.active{background:#177f6c;border-color:#1fa48c;color:#eafff9}
+body.light .closebtn{background:#f2f6f5;border-color:#cfdbd9;color:#182221}
+.tbtn:active,.chevbtn:active,.bigbtn:active,.cellbtn:active,.pttbig:active,.sidetab:active,.eqbtn:active,.minibtn:active,button.wide:active,.green:active,.closebtn:active{filter:brightness(1.15)}
+body.light .tbtn:active,body.light .chevbtn:active,body.light .bigbtn:active,body.light .cellbtn:active,body.light .pttbig:active,body.light .sidetab:active,body.light .eqbtn:active,body.light .minibtn:active,body.light button.wide:active,body.light .green:active,body.light .closebtn:active{background:#bfe8de;border-color:#177f6c;color:#0d3a31;filter:none}
+@media (min-width:1001px){
+html{background:#ffffff}
+body,body.light{background:#ffffff}
+body{padding:20px}
+.app{max-width:1020px;margin:0 auto;min-height:calc(100vh - 40px);border:1px solid #223231;border-radius:22px;overflow:hidden;box-shadow:0 12px 36px rgba(0,0,0,.18)}
+body.panel-hidden .app{max-width:620px}
+body.light .app{background:#eef3f2;border-color:#cfdbd9}
+.drawer{position:static;height:auto;flex:0 0 380px;width:380px}
+}
+@media (max-width:600px){
+.topbar{padding:12px 12px 2px}
+.logo{font-size:20px;gap:6px}
+.ver{font-size:11px}
+.topbtns{gap:5px}
+.tbtn{height:42px;min-width:52px;padding:0 11px;font-size:13px;border-radius:21px}
+.tbtn.small{min-width:36px;padding:0 7px;font-size:10px}
+.tbtn.round{width:42px;min-width:42px;height:42px;font-size:18px}
+.tbtn.menu{width:38px;min-width:38px;height:42px;font-size:19px;border-radius:11px}
+.main{padding:0 10px 24px}
+.indicators{gap:14px;font-size:11px;letter-spacing:.7px}
+.ind{gap:5px}.ind i{width:9px;height:9px}
+.status{padding:16px 14px 14px;border-radius:16px}
+.status .row1{font-size:11px}
+.status .chbox{gap:12px;margin:16px 0 4px}
+#chText{font-size:76px;min-width:60px}
+.chside{font-size:12px;width:32px}
+.status .grp{font-size:20px}
+.idline,.srvline,.lastline{font-size:12px}
+.micline{font-size:10px;gap:6px;margin-top:14px}
+.micbar{height:12px;gap:2px}
+.sidetab{top:90px;width:40px;height:116px;font-size:10px;gap:6px}
+.sidetab svg{width:19px;height:19px}
+.sidetab.left{left:-10px;border-radius:0 24px 24px 0}
+.sidetab.right{right:-10px;border-radius:24px 0 0 24px}
+.chrow{gap:8px;margin:16px 0 12px}
+.chevbtn{height:56px;border-radius:12px}
+.chevbtn svg{width:28px;height:20px}
+.btnrow{gap:8px;margin-bottom:10px}
+.bigbtn{min-height:62px}.bigbtn b{font-size:14px}
+.cellsrow{gap:4px}
+.cellbtn{height:92px;padding:9px 1px 6px;border-radius:12px}
+.cellbtn .m{font-size:14px}
+.cellbtn .g{font-size:8px;margin-top:11px}
+.cellbtn .ch{font-size:8px}
+.pttwrap{margin-top:12px}
+.pttbig{min-height:126px;border-radius:18px;padding:14px 10px 12px}
+.pttmain{font-size:23px;gap:10px}
+.pttmain svg{width:26px;height:26px}
+.ptthint{font-size:10px}
+.drawer{padding:10px}
+}
 </style></head><body>
 <div class="app"><div class="mainarea">
 <header class="topbar">
-  <div><div class="logo">PMR ESP32</div><div class="ver" id="ver">v4.7.2</div></div>
+  <div><div class="logo">PMR RADIO+<span id="lockMark" class="hlock"></span></div><div class="ver" id="ver">v4.7.2</div></div>
   <div class="topbtns">
     <button id="btn2m" class="tbtn" onclick="toggle2M()">2M</button>
-    <button id="btn1k" class="tbtn" onclick="toneTest()">1k</button>
-    <button id="btnPower" class="tbtn" onclick="togglePower()">&#9211;</button>
-    <button class="tbtn" onclick="toggleSettings()">&#9776;</button>
+    <button id="btn1k" class="tbtn small t1k" onclick="toneTest()">1k</button>
+    <button id="btnPower" class="tbtn round power" onclick="togglePower()" aria-label="Питание"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.2 6.6a8 8 0 1 0 11.6 0"/></svg></button>
+    <button class="tbtn menu" onclick="toggleSettings()">&#9776;</button>
   </div>
 </header>
 <main class="main">
-  <div class="indicators"><span id="indTX">&#9679; TX</span><span id="indRX">&#9679; RX</span><span id="indSCAN">&#9679; SCAN</span></div>
+  <div class="indicators"><span class="ind" id="indSRV"><i></i>СЕРВЕР</span><span class="ind" id="indTX"><i></i>TX</span><span class="ind" id="indRX"><i></i>RX</span><span class="ind" id="indSCAN"><i></i>SCAN</span></div>
   <section class="status">
-    <div class="row1"><span id="stateText" class="state">&#9679; ОЖИДАНИЕ</span><span id="inChannel">В КАНАЛЕ: —</span></div>
-    <div class="chline"><span id="chText">CH 5</span> PMR</div>
-    <div class="grp" id="groupBig">ГРУППА 145000</div>
+    <button class="sidetab left" type="button" onpointerdown="pttDown(event)" onpointerup="pttUp(event)" onpointerleave="pttUp(event)" ondblclick="pttDbl()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/><path d="M8 21h8"/></svg><span>PTT</span></button>
+    <button class="sidetab right" type="button" onpointerdown="pttDown(event)" onpointerup="pttUp(event)" onpointerleave="pttUp(event)" ondblclick="pttDbl()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/><path d="M8 21h8"/></svg><span>PTT</span></button>
+    <div class="row1"><span id="stateText" class="state">&#9660; ОЖИДАНИЕ</span><span id="inChannel">В КАНАЛЕ: —</span></div>
+    <div class="chbox"><span class="chside">CH</span><span id="chText">5</span><span class="chside">PMR</span></div>
+    <div class="grp"><span id="groupBig">ГРУППА 145000</span><span class="lock" id="grpLock"></span></div>
     <div class="idline" id="myId">ВЫ: 26010</div>
+    <div class="srvline" id="srvLine">—</div>
+    <div class="lastline" id="lastLine">Связь с сервером</div>
     <div class="micline"><span>MIC</span><div id="micBar" class="micbar"></div><span id="dbText">-40dB</span></div>
   </section>
-  <div class="knobwrap"><div id="knob" class="knob"><div id="knobTicks" class="knobticks"></div><div class="knobin"></div><div id="knobPtr" class="ptr"></div><div class="knobc"><div>ГРОМКОСТЬ</div><div id="volVal">50 %</div></div></div></div>
-  <div class="groupctrl"><button class="stepbtn" onclick="stepGroup(-1)">&#8722;</button><div class="grpsmall" id="grpSmall">ГРУППА 145000</div><button class="stepbtn" onclick="stepGroup(1)">+</button></div>
-  <button id="scanBtn" class="scanbtn" onclick="toggleScan()"><b>SCAN</b><small id="scanSub">ячейки M1–M5</small></button>
+  <div class="chrow">
+    <button class="chevbtn" type="button" onclick="stepGroup(-1)" aria-label="Меньше"><svg viewBox="0 0 32 20" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5l12 11L28 5"/></svg></button>
+    <div class="knobwrap"><div id="knob" class="knob"><div id="knobTicks" class="knobticks"></div><div class="knobin"></div><div id="knobPtr" class="ptr"></div><div class="knobc"><div>ГРОМКОСТЬ</div><div id="volVal">52 %</div></div></div></div>
+    <button class="chevbtn" type="button" onclick="stepGroup(1)" aria-label="Больше"><svg viewBox="0 0 32 20" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15L16 4l12 11"/></svg></button>
+  </div>
+  <span id="grpSmall" class="sr">ГРУППА 145000</span>
+  <div class="btnrow">
+    <button id="scanBtn" class="bigbtn" type="button" onclick="toggleScan()"><b>SCAN</b><small id="scanSub">ячейки M1–M5</small></button>
+    <button class="bigbtn" type="button" onclick="showWho()"><b>КТО</b><small id="whoSub">в канале: —</small></button>
+  </div>
   <div class="cellsrow" id="cellsRow"></div>
-  <div class="pttwrap"><button id="pttBtn" class="ptt" onpointerdown="pttDown(event)" onpointerup="pttUp(event)" onpointerleave="pttUp(event)" ondblclick="pttDbl()">PTT</button></div>
+  <div class="pttwrap"><button id="pttBtn" class="pttbig" type="button" onpointerdown="pttDown(event)" onpointerup="pttUp(event)" onpointerleave="pttUp(event)" ondblclick="pttDbl()"><span class="pttmain"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/><path d="M8 21h8"/></svg><span id="pttLabel">PTT</span></span><span class="ptthint">Удерживайте · двойной тап — постоянно</span></button></div>
 </main>
 </div>
 <aside id="drawer" class="drawer">
@@ -3023,7 +3236,7 @@ function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');set
 function toggleSettings(){if(window.innerWidth>1000){document.body.classList.toggle('panel-hidden');}else{$('drawer').classList.toggle('open');}}
 function toggleTheme(){document.body.classList.toggle('light');const l=document.body.classList.contains('light');$('themeBtn').textContent='Тема: '+(l?'светлая':'тёмная');try{localStorage.setItem('pmrTheme',l?'light':'dark');}catch(e){}}
 (function(){try{if(localStorage.getItem('pmrTheme')==='light'){document.body.classList.add('light');$('themeBtn').textContent='Тема: светлая';}}catch(e){}})();
-(function(){let h='';for(let i=0;i<12;i++)h+='<span class="seg"></span>';$('micBar').innerHTML=h;})();
+(function(){let h='';for(let i=0;i<20;i++)h+='<span class="seg"></span>';$('micBar').innerHTML=h;})();
 (function(){let h='';for(let i=0;i<5;i++)h+='<button class="eqbtn" onclick="setEQ('+i+')">'+EQN[i]+'</button>';$('eqRow').innerHTML=h;})();
 (function(){let h='';for(let i=0;i<5;i++)h+='<div class="cellbtn" id="cellb'+i+'" onclick="selectCell('+i+')"><div class="m">M'+(i+1)+'</div><div class="g" id="cellg'+i+'">—</div><div class="ch" id="cellc'+i+'">—</div></div>';$('cellsRow').innerHTML=h;})();
 (function(){let h='';for(let i=0;i<5;i++)h+='<button class="minibtn" id="ecb'+i+'" onclick="pickEditCell('+i+')">M'+(i+1)+'</button>';$('editCellBtns').innerHTML=h;h='';for(let i=0;i<5;i++)h+='<button class="minibtn" id="esb'+i+'" onclick="pickEditSrv('+i+')">S'+(i+1)+'</button>';$('editSrvBtns').innerHTML=h;})();
@@ -3034,7 +3247,8 @@ function fetchT(u){return fetch(u,{cache:'no-store'}).then(function(r){return r.
 function toggle2M(){fetchT('/mode2m?toggle=1').then(function(){updateStatus();});}
 function togglePower(){fetchT('/power').then(function(){updateStatus();});}
 function toggleScan(){fetchT('/scan_toggle').then(function(){updateStatus();});}
-function toneTest(){fetchT('/tone').then(function(t){if(t==='OK'){$('btn1k').classList.add('active');document.body.classList.add('tx');$('stateText').textContent='● ПЕРЕДАЧА';}toast(t==='OK'?'Тест 1000 Гц · 5 с':'Связь с сервером выключена');});}
+function showWho(){if(S){toast('В канале: '+(S.clients>=0?S.clients:'нет данных'));}else{toast('Нет данных');}}
+function toneTest(){fetchT('/tone').then(function(t){if(t==='OK'){$('btn1k').classList.add('active');document.body.classList.add('tx');$('stateText').textContent='▲ ПЕРЕДАЧА';}toast(t==='OK'?'Тест 1000 Гц · 5 с':'Связь с сервером выключена');});}
 function applyVolumeLocal(v){v=Math.max(0,Math.min(100,Math.round(v)));volLocal=v;$('volVal').textContent=v+' %';$('volVal2').textContent=v+' %';$('volSlider').value=v;if(S)S.volume=v;drawKnob();}
 function setVolume(v){applyVolumeLocal(v);volHoldUntil=Date.now()+900;fetch('/control?volume='+Math.round(v));}
 function saveVolume(){volHoldUntil=Date.now()+900;fetch('/control?volume='+$('volSlider').value+'&save=1');}
@@ -3065,22 +3279,29 @@ function setVal(id,v){const el=$(id);if(el&&document.activeElement!==el)el.value
 function updateStatus(){fetch('/status',{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
   S=d;
   $('ver').textContent='v'+d.version;
-  $('chText').textContent='CH '+(d.channel===0?'R':d.channel);
+  $('chText').textContent=(d.channel===0?'R':d.channel);
   $('groupBig').textContent='ГРУППА '+d.group;
   $('grpSmall').textContent='ГРУППА '+d.group;
   $('myId').textContent='ВЫ: '+d.port_prm;
   $('inChannel').textContent='В КАНАЛЕ: '+(d.clients>=0?d.clients:'—');
   const tx=d.ptt||d.tone;
-  $('stateText').textContent=tx?'● ПЕРЕДАЧА':(d.rxActive?'● ПРИЁМ':'● ОЖИДАНИЕ');
+  $('stateText').textContent=tx?'▲ ПЕРЕДАЧА':(d.rxActive?'▼ ПРИЁМ':'▼ ОЖИДАНИЕ');
   document.body.classList.toggle('tx',tx);
   $('btn2m').classList.toggle('active',d.mode2m);
   $('btn1k').classList.toggle('active',d.tone);
   $('btnPower').classList.toggle('active',d.link);
   $('pttBtn').classList.toggle('on',d.ptt);
+  $('pttLabel').textContent=tx?'ГОВОРИТЕ':'PTT';
+  $('indSRV').classList.toggle('on',!!d.registered);
+  $('lockMark').classList.toggle('on',!!d.registered);
+  $('grpLock').classList.toggle('on',!!d.registered);
   $('indTX').classList.toggle('on',tx);
   $('indRX').classList.toggle('on',d.rxActive);
   $('indSCAN').classList.toggle('on',d.scan);
   $('scanSub').textContent=d.mode2m?'группы 144000–146000':'ячейки M1–M5';
+  $('whoSub').textContent='в канале: '+(d.clients>=0?d.clients:'—');
+  $('srvLine').textContent=d.serverIp||'—';
+  $('lastLine').textContent=d.registered?'Зарегистрирован на сервере':(d.link?'Подключение к серверу…':'Связь с сервером выключена');
   $('scanBtn').classList.toggle('active',d.scan);
   const segs=$('micBar').children;
   for(let i=0;i<segs.length;i++)segs[i].className='seg'+(i<d.mic?' on':'');
