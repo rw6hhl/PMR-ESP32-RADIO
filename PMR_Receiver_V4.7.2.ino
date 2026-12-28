@@ -6,7 +6,7 @@
 //              Выбор активной ячейки кнопками M1..M5
 //              Запись своих параметров в каждую ячейку
 //              5 серверных ячеек S1..S5 (IP + порты), выбор и запись своего
-//              3 сети Wi-Fi (KUHNY, TP-LINK, isakova)
+//              3 сети Wi-Fi (MyWiFi, MyWiFi-2, MyWiFi-3)
 //              Автоподключение к первой найденной сети из списка
 //              Режим 2M: перебор групп 144000..146000 с шагом 25
 //              Режим: только приём
@@ -32,10 +32,10 @@
 //      в карточке статуса показывается «● ПЕРЕДАЧА», фон экрана и рамка
 //      карточки окрашиваются в красный (класс body.tx), индикатор TX горит.
 //      После окончания теста (tone=false) экран возвращается в обычный вид.
-//   2. Разрешена группа 051953 (MyMailIndex сервера su.bee-network.ru) во всех
+//   2. Разрешена группа 145000 (MyMailIndex сервера example.com) во всех
 //      проверках групп: normalizeGroup(), loadSettings(), handleCellSet(),
 //      handleCellSave(), applyGroup() не сбрасывают и не ограничивают её
-//      (в том числе в режиме 2M); поле «Группа» принимает 051953.
+//      (в том числе в режиме 2M); поле «Группа» принимает 145000.
 // ИЗМЕНЕНИЯ V4.6.8:
 //   1. При выключенном режиме 2M кнопки − / + переключают канал активной
 //      ячейки по кругу: R (0) -> 1 -> 2 -> ... -> 8 -> R (0). Канал
@@ -46,7 +46,7 @@
 // ИЗМЕНЕНИЯ V4.6.7:
 //   1. Исправлен сброс ячеек M1..M5 после выхода из 2M: isBackupValid()
 //      больше не требует группы 144000..146000 с шагом 25 — допускается
-//      любой рабочий индекс 0..999999 (например 051953 для su.bee-network.ru)
+//      любой рабочий индекс 0..999999 (например 145000 для example.com)
 //      и канал R = 0. При отсутствии/повреждении резерва restoreCellsFromBackup()
 //      не переписывает ячейки на 145000, а оставляет текущие данные.
 //   2. Регулятор громкости (колесо): изменение от начальной точки захвата
@@ -63,19 +63,19 @@
 //      между mousedown и mouseup). Добавлены мгновенная подсветка и
 //      всплывающее сообщение с группой и каналом выбранной ячейки.
 // ИЗМЕНЕНИЯ V4.6.5:
-//   1. Новый сервер su.bee-network.ru отвечает на ping пакетом cmd=60
+//   1. Новый сервер example.com отвечает на ping пакетом cmd=60
 //      (проверено: 3C 00 01 00). Ответ cmd=60 засчитывается как
 //      подтверждение связи (registered=true).
 // ИЗМЕНЕНИЯ V4.6.4:
 //   1. Регистрация на сервере засчитывается по команде 110 (число клиентов) —
-//      новый сервер su.bee-network.ru отвечает 110, а не cmd 0/7.
+//      новый сервер example.com отвечает 110, а не cmd 0/7.
 //   2. Регистрация засчитывается и при приёме любого аудиокадра (22/26).
 //   3. Порог переподключения Wi-Fi увеличен с 10 до 30 попыток (новый сервер
 //      может отвечать реже).
 //   4. В /status реально добавлены kanal_prd, kanal_secret, priznak.
 // ИЗМЕНЕНИЯ V4.6.3 (работа с новым сервером и каналом R):
 //   1. Сервер задаётся IPv4-адресом ИЛИ доменным именем (например,
-//      su.bee-network.ru): isValidHost(), разрешение DNS один раз через
+//      example.com): isValidHost(), разрешение DNS один раз через
 //      WiFi.hostByName() (resolveServerHost), отправка UDP на serverAddress().
 //   2. Канал R = номер канала 0. При канале 0 updateChannelParams() ставит
 //      kanal_PRD = 0 (как в Android Admin PMR: if (myPChannel == 0) kanal_PRD = 0),
@@ -189,11 +189,11 @@
 //      дают щелчков.
 // ИЗМЕНЕНИЯ V4.5.4:
 //   1. База портов передачи по умолчанию — 15000 (было 16000): рабочий сервер
-//      для этой сети 185.12.94.159, порт канала = 15000 + kanal_PRD.
-//   2. Сервер по умолчанию — 185.12.94.159; старая пара 185.221.154.39:16000
+//      для этой сети 192.0.2.10, порт канала = 15000 + kanal_PRD.
+//   2. Сервер по умолчанию — 192.0.2.10; старая пара 192.0.2.20:16000
 //      сохранена как резерв в S2/S5.
 //   3. Однократная миграция EEPROM: ячейки и серверы со старой парой
-//      185.221.154.39:16000 переносятся на 185.12.94.159:15000, старый сервер
+//      192.0.2.20:16000 переносятся на 192.0.2.10:15000, старый сервер
 //      остаётся доступным в S5 (метка EEPROM_ADDR_PORTFLAG).
 // ИЗМЕНЕНИЯ V4.5.0:
 //   1. Название интерфейса — PMR ESP32.
@@ -282,19 +282,19 @@ struct WiFiNetwork {
 };
 
 WiFiNetwork wifiNetworks[MAX_WIFI_NETWORKS] = {
-    {"KUHNY", "bereg4wifi", true, 10, 0},
-    {"TP-LINK_D7E484-ext", "4356443564", true, 5, 0},
-    {"isakova 13-2.4G-ext", "4356443564", true, 5, 0}
+    {"MyWiFi", "your-password", true, 10, 0},
+    {"MyWiFi-2", "your-password", true, 5, 0},
+    {"MyWiFi-3", "your-password", true, 5, 0}
 };
 
 // ============================================================================
 // ПАРАМЕТРЫ СЕРВЕРА (значения по умолчанию)
 // ============================================================================
 
-#define DEFAULT_SERVER_IP "185.12.94.159"
+#define DEFAULT_SERVER_IP "192.0.2.10"
 #define DEFAULT_PORT_PRM 26010
 #define DEFAULT_PORT_PRD 15000
-#define LEGACY_SERVER_IP "185.221.154.39"
+#define LEGACY_SERVER_IP "192.0.2.20"
 #define LEGACY_PORT_PRD 16000
 
 // ============================================================================
@@ -506,7 +506,7 @@ bool otaInProgress = false;
 #define SCAN_GROUP_MIN   144000
 #define SCAN_GROUP_MAX   146000
 #define SCAN_GROUP_STEP  25
-#define GROUP_051953     51953   // V4.6.9: разрешённая группа 051953 (su.bee-network.ru)
+#define GROUP_ALT     145000   // V4.6.9: разрешённая группа 145000 (example.com)
 #define GROUP2M_DEFAULT  145000
 
 #define SCAN_SETTLE_MS   1300UL    // ожидание регистрации и первого пакета
@@ -1373,7 +1373,7 @@ void setup() {
     }
     Serial.printf("📡 UDP listen: %d\n", activePortPRM);
     Serial.printf("📡 Target: %s:%d\n", ip_server, activePortPRD + kanal_PRD);
-    Serial.println("📦 OTA: pmr-receiver.local (admin123)");
+    Serial.println("📦 OTA: pmr-receiver.local (change-me-ota)");
     Serial.println("=========================================");
 }
 
@@ -1435,7 +1435,7 @@ bool isValidIP(const char* s) {
 }
 
 // V4.6.3: проверка адреса сервера — IPv4 или доменное имя (например,
-// su.bee-network.ru). Длина до 31 символа.
+// example.com). Длина до 31 символа.
 bool isValidHost(const char* s) {
     if (s == NULL || *s == '\0') return false;
     size_t len = strlen(s);
@@ -1492,8 +1492,8 @@ const char* serverAddress() {
 }
 
 // V4.6.7: проверка резерва обычных ячеек M1..M5 (для выхода из 2M).
-// Резерв может содержать ЛЮБЫЕ рабочие группы (в т.ч. 051953 для сервера
-// su.bee-network.ru) и канал R = 0, поэтому проверяются только общие
+// Резерв может содержать ЛЮБЫЕ рабочие группы (в т.ч. 145000 для сервера
+// example.com) и канал R = 0, поэтому проверяются только общие
 // признаки корректности: канал 0..8, адрес сервера, порты, индекс 0..999999.
 bool isBackupValid() {
     for (int i = 0; i < MAX_CELLS; i++) {
@@ -1523,7 +1523,7 @@ int group2mMax(int cell) {
 
 // Приведение группы к шагу 25 кГц внутри общего диапазона 144000..146000.
 int normalizeGroup(int g) {
-    if (g == GROUP_051953) return GROUP_051953;   // V4.6.9: группа 051953 разрешена
+    if (g == GROUP_ALT) return GROUP_ALT;   // V4.6.9: группа 145000 разрешена
     if (g < SCAN_GROUP_MIN) return SCAN_GROUP_MIN;
     if (g > SCAN_GROUP_MAX) return SCAN_GROUP_MAX;
     int k = (g - SCAN_GROUP_MIN + SCAN_GROUP_STEP / 2) / SCAN_GROUP_STEP;
@@ -1553,7 +1553,7 @@ void initDefaultCells() {
 
 void initDefaultServers() {
     for (int i = 0; i < MAX_SERVERS; i++) {
-        // S2 и S5 — резерв со старым сервером 185.221.154.39:16000.
+        // S2 и S5 — резерв со старым сервером 192.0.2.20:16000.
         bool legacy = (i == 1 || i == 4);
         strncpy(servers[i].ip, legacy ? LEGACY_SERVER_IP : DEFAULT_SERVER_IP, 31);
         servers[i].ip[31] = '\0';
@@ -1693,7 +1693,7 @@ void loadSettings() {
             int g = cells[i].index;
             int base = group2mBase(i);
             int mx = group2mMax(i);
-            if (g != GROUP_051953 && (g < base || g > mx || ((g - SCAN_GROUP_MIN) % SCAN_GROUP_STEP) != 0)) {
+            if (g != GROUP_ALT && (g < base || g > mx || ((g - SCAN_GROUP_MIN) % SCAN_GROUP_STEP) != 0)) {
                 cells[i].index = GROUP2M_TABLE[i];
             }
         }
@@ -1831,8 +1831,8 @@ void updateChannelParams() {
 
 // V4.6.1: применение группы (частоты) к активной ячейке.
 void applyGroup(int idx) {
-    // V4.6.9: группа 051953 принимается без ограничения диапазоном 2M.
-    if (idx != GROUP_051953) {
+    // V4.6.9: группа 145000 принимается без ограничения диапазоном 2M.
+    if (idx != GROUP_ALT) {
         idx = normalizeGroup(idx);
         if (mode2m) {
             int base = group2mBase(activeCell);
@@ -1985,7 +1985,7 @@ void processReceivedPacket(uint8_t* data, int len) {
     }
 
     if (len == 4) {
-        // V4.6.5: cmd 60 — ответ нового сервера (su.bee-network.ru) на ping.
+        // V4.6.5: cmd 60 — ответ нового сервера (example.com) на ping.
         if (zag->command == 0 || zag->command == 7 || zag->command == 60) {
             if (!registered) {
                 registered = true;
@@ -2066,7 +2066,7 @@ void checkConnection() {
         connectToBestNetwork();
         if (WiFi.status() != WL_CONNECTED) {
             Serial.println("Failed to reconnect, starting AP mode...");
-            WiFi.softAP("PMR_RX_Config", "12345678");
+            WiFi.softAP("PMR_RX_Config", "change-me-8");
             apMode = true;
         }
         return;
@@ -2299,7 +2299,7 @@ void connectToWiFi() {
     }
 
     Serial.println("\nFailed to connect to any WiFi network");
-    WiFi.softAP("PMR_RX_Config", "12345678");
+    WiFi.softAP("PMR_RX_Config", "change-me-8");
     apMode = true;
     Serial.print("AP IP address: ");
     Serial.println(WiFi.softAPIP());
@@ -2311,7 +2311,7 @@ void connectToWiFi() {
 
 void setupOTA() {
     ArduinoOTA.setHostname("pmr-receiver");
-    ArduinoOTA.setPassword("admin123");
+    ArduinoOTA.setPassword("change-me-ota");
 
     ArduinoOTA.onStart([]() {
         String type;
@@ -2344,7 +2344,7 @@ void setupOTA() {
     });
 
     ArduinoOTA.begin();
-    Serial.println("OTA ready! Hostname: pmr-receiver, password: admin123");
+    Serial.println("OTA ready! Hostname: pmr-receiver, password: change-me-ota");
 }
 
 // ============================================================================
@@ -2363,7 +2363,7 @@ void handleCellSet() {
             int base = group2mBase(pos);
             int mx = group2mMax(pos);
             int g = cells[pos].index;
-            if (g != GROUP_051953 && (g < base || g > mx || ((g - SCAN_GROUP_MIN) % SCAN_GROUP_STEP) != 0)) {
+            if (g != GROUP_ALT && (g < base || g > mx || ((g - SCAN_GROUP_MIN) % SCAN_GROUP_STEP) != 0)) {
                 cells[pos].index = GROUP2M_TABLE[pos];
             }
             group2m = cells[pos].index;
@@ -2410,12 +2410,12 @@ void handleCellSave() {
     if (pd < 1 || pd > 65535) pd = cells[pos].port_prd;
 
     if (mode2m) {
-        // V4.6.9: группа 051953 разрешена в режиме 2M без ограничения диапазоном.
-        if (idx != GROUP_051953) {
+        // V4.6.9: группа 145000 разрешена в режиме 2M без ограничения диапазоном.
+        if (idx != GROUP_ALT) {
             int base = group2mBase(pos);
             int mx = group2mMax(pos);
             if (idx < base || idx > mx) idx = cells[pos].index;
-            if (idx != GROUP_051953) {
+            if (idx != GROUP_ALT) {
                 idx = normalizeGroup(idx);
                 if (idx < base) idx = base;
                 if (idx > mx) idx = mx;
@@ -2934,6 +2934,34 @@ body.light .cellbtn.active{background:#f6e7c8;border-color:#c99a45;color:#7a5410
 body.light .ptt.on{background:#c0392b;border-color:#e74c3c;color:#ffffff}
 body.light .tbtn:active,body.light .stepbtn:active,body.light .scanbtn:active,body.light .cellbtn:active,body.light .eqbtn:active,body.light .minibtn:active,body.light button.wide:active,body.light .green:active,body.light .closebtn:active,body.light .ptt:active{background:#bfe8de;border-color:#177f6c;color:#0d3a31}
 .tbtn:active,.stepbtn:active,.scanbtn:active,.cellbtn:active,.eqbtn:active,.minibtn:active,button.wide:active,.green:active,.closebtn:active,.ptt:active{filter:brightness(1.35)}
+@media (min-width:1001px){
+html{background:#ffffff}
+body,body.light{background:#ffffff}
+body{padding:20px}
+.app{max-width:1180px;margin:0 auto;min-height:calc(100vh - 40px);border:1px solid #223231;border-radius:18px;overflow:hidden;box-shadow:0 12px 36px rgba(0,0,0,.18);background:#0b0f10}
+body.light .app{background:#eef3f2;border-color:#cfdbd9}
+.drawer{position:static;height:auto;flex:0 0 380px;width:380px}
+}
+@media (max-width:600px){
+.topbar{padding:10px 12px}
+.logo{font-size:18px}
+.topbtns{gap:6px}
+.tbtn{width:42px;height:42px;font-size:14px;border-radius:11px}
+.main{padding:0 10px 24px}
+.indicators{gap:14px;font-size:10px}
+.status{padding:12px 12px}
+.chline{font-size:22px}
+.grp{font-size:19px}
+.knobwrap{margin:12px 0 4px}
+.groupctrl{gap:12px}
+.stepbtn{width:48px;height:48px;font-size:24px}
+.cellsrow{gap:3px}
+.cellbtn{padding:6px 1px;border-radius:10px}
+.cellbtn .m{font-size:13px}
+.cellbtn .g,.cellbtn .ch{font-size:8px}
+.ptt{width:82px;height:82px;font-size:15px}
+.drawer{padding:10px;box-shadow:-6px 0 24px rgba(0,0,0,.45)}
+}
 </style></head><body>
 <div class="app"><div class="mainarea">
 <header class="topbar">
@@ -2974,7 +3002,7 @@ body.light .tbtn:active,body.light .stepbtn:active,body.light .scanbtn:active,bo
   <div class="sect"><div class="stitle">ЗАПИСЬ ЯЧЕЙКИ <span id="editCellLabel">M1</span></div>
     <div class="minibtnrow" id="editCellBtns"></div>
     <input id="eCellIp" placeholder="IP или домен">
-    <input id="eCellIndex" type="number" placeholder="Группа (145000 или 051953)">
+    <input id="eCellIndex" type="number" placeholder="Группа (145000 или 145000)">
     <input id="eCellCh" type="number" min="0" max="8" placeholder="Канал 0–8 (0 = R)">
     <div class="two"><input id="eCellPrm" type="number" placeholder="Порт 26010"><input id="eCellPrd" type="number" placeholder="Порт 15000"></div>
     <button class="green" onclick="saveCell()">Записать в ячейку</button></div>
