@@ -3021,7 +3021,7 @@ void handleRegisterSave() {
     if (at < 1 || dot < 0 || dot <= at || dot >= (int)email.length() - 1) { server.send(400, "text/plain", "BAD_EMAIL"); return; }
     if (city.length() > 48) { server.send(400, "text/plain", "BAD_CITY"); return; }
     if (callsign.length() == 0 || callsign.length() > 19) { server.send(400, "text/plain", "BAD_CALLSIGN"); return; }
-    if (code.length() == 0 || code.length() > 16) { server.send(400, "text/plain", "BAD_CODE"); return; }
+    if (code.length() > 16) { server.send(400, "text/plain", "BAD_CODE"); return; }
     bool asciiOk = true;
     for (int i = 0; i < email.length(); i++) { if (email.charAt(i) < 0x20 || email.charAt(i) > 0x7E) { asciiOk = false; break; } }
     for (int i = 0; asciiOk && i < callsign.length(); i++) { char c = callsign.charAt(i); if (c < 0x20 || c > 0x7E) { asciiOk = false; break; } }
@@ -3498,7 +3498,7 @@ body.light .whoBtn.primary{background:#177f6c;border-color:#1fa48c;color:#eafff9
 <aside id="drawer" class="drawer">
 <div class="drawerhead"><b>НАСТРОЙКИ</b><button class="closebtn" onclick="toggleSettings()">&#215;</button></div>
 <div class="sect" id="authSect"><div class="stitle">ВХОД НА СЕРВЕР</div><div style="font-size:10px;color:#8fa19f;margin-bottom:6px;line-height:1.35">Логин и пароль выдаёт администратор PMR Radio+ (krik@bee-network.ru). Для нового сервера адрес по умолчанию: pmr-1.bee-network.ru (резервный pmr-2.bee-network.ru). В предыдущих материалах встречается example.com.</div><input id="authLogin" type="text" maxlength="32" placeholder="Логин" autocomplete="off"><input id="authPassword" type="password" maxlength="64" placeholder="Пароль" autocomplete="off"><div class="srow"><span>Данные входа</span><span id="authStatus">не введены</span></div><button class="green" type="button" onclick="saveAuth()">Сохранить и выйти</button><div style="font-size:10px;color:#7f918e;margin-top:6px;line-height:1.35">Логин и пароль сохраняются на устройстве; защищённый вход PMR 1.100+ в этой версии пока не выполняется.</div></div>
-<div class="sect" id="regSect"><div class="stitle">РЕГИСТРАЦИЯ</div><div style="font-size:10px;color:#8fa19f;margin-bottom:6px;line-height:1.35">Самостоятельная регистрация на сервере PMR Radio+ (сервер 1.115.0 и новее). Введите имя, e-mail, город и позывной, затем введите код из письма. После решения администратора логин и пароль придут на почту.</div><input id="regName" type="text" maxlength="60" placeholder="Имя или ФИО" autocomplete="off"><input id="regEmail" type="email" maxlength="95" placeholder="Адрес электронной почты" autocomplete="off"><input id="regCity" type="text" maxlength="48" placeholder="Город" autocomplete="off"><input id="regCallsign" type="text" maxlength="19" placeholder="Позывной" autocomplete="off"><input id="regCode" type="text" maxlength="16" placeholder="Код из письма" autocomplete="off"><div class="srow"><span>Заявка</span><span id="regStatus">не сохранена</span></div><button class="green" type="button" onclick="saveReg()">Сохранить заявку</button><div style="font-size:10px;color:#7f918e;margin-top:6px;line-height:1.35">Заявка сохраняется на устройстве. Отправка её на сервер в этой версии прошивки не выполняется: регистрация на сервере выполняется в приложении PMR Radio+ (1.115.0 и новее) либо по инструкции администратора. Логин и пароль приходят на почту после решения администратора.</div></div>
+<div class="sect" id="regSect"><div class="stitle">РЕГИСТРАЦИЯ</div><div style="font-size:10px;color:#8fa19f;margin-bottom:6px;line-height:1.35">Ручная регистрация администратором. Заполните имя, e-mail, город, позывной и код из письма (если есть). Нажмите «Отправить письмо администратору» — откроется почтовый клиент с готовым письмом на rw6hhl@mail.ru. Проверьте данные и отправьте письмо. После решения администратора логин и пароль придут на ваш e-mail.</div><input id="regName" type="text" maxlength="60" placeholder="Имя или ФИО" autocomplete="off"><input id="regEmail" type="email" maxlength="95" placeholder="Адрес электронной почты" autocomplete="off"><input id="regCity" type="text" maxlength="48" placeholder="Город" autocomplete="off"><input id="regCallsign" type="text" maxlength="19" placeholder="Позывной" autocomplete="off"><input id="regCode" type="text" maxlength="16" placeholder="Код из письма (если есть)" autocomplete="off"><div class="srow"><span>Заявка</span><span id="regStatus">не сохранена</span></div><button class="green" type="button" onclick="saveReg()">Отправить письмо администратору</button><div style="font-size:10px;color:#7f918e;margin-top:6px;line-height:1.35">Письмо отправляется из вашего почтового клиента. Заявка также сохраняется на устройстве. Если почтовый клиент не открылся, напишите на rw6hhl@mail.ru с теми же данными.</div></div>
 <div class="sect"><div class="stitle">ОФОРМЛЕНИЕ</div><button class="wide" id="themeBtn" onclick="toggleTheme()">Тема: тёмная</button></div>
   <div class="sect"><div class="srow"><span>ГРОМКОСТЬ</span><span id="volVal2">50 %</span></div><input id="volSlider" type="range" min="0" max="100" value="50" oninput="setVolume(this.value)" onchange="saveVolume()"></div>
   <div class="sect"><div class="stitle">УСИЛЕНИЕ</div>
@@ -3624,12 +3624,14 @@ function saveReg(){
   if(!n){toast('Введите имя');return;}
   if(!e){toast('Введите e-mail');return;}
   if(!cs){toast('Введите позывной');return;}
-  if(!k){toast('Введите код из письма');return;}
-  fetch('/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,email:e,city:c,callsign:cs,code:k})}).then(function(r){return r.text();}).then(function(t){
-    if(t==='OK')toast('Заявка сохранена на устройстве');
-    else toast('Ошибка: '+t);
-    updateStatus();
-  }).catch(function(){toast('Нет связи с устройством');});
+  const subject='Заявка на регистрацию PMR Radio+ — '+cs;
+  let body='Заявка на регистрацию в PMR Radio+\r\n\r\nИмя: '+n+'\r\nE-mail: '+e+'\r\nГород: '+(c||'—')+'\r\nПозывной: '+cs;
+  if(k)body+='\r\nКод из письма: '+k;
+  body+='\r\n\r\nОтправлено с веб-страницы PMR ESP32.';
+  const mailto='mailto:rw6hhl@mail.ru?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+  fetch('/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,email:e,city:c,callsign:cs,code:k})}).catch(function(){});
+  toast('Открывается почтовый клиент...');
+  window.location.href=mailto;
 }
 function pttDown(e){if(pttLatch)return;fetchT('/ptt?state=1').then(function(){updateStatus();});}
 function pttUp(e){if(pttLatch)return;fetchT('/ptt?state=0').then(function(){updateStatus();});}
