@@ -416,7 +416,15 @@ volatile int jitterHistoryIndex = 0;
 #define EEPROM_ADDR_PORTFLAG 1991
 #define EEPROM_ADDR_CELLMOVE 1992
 #define EEPROM_ADDR_CELLS_BAK 2000
+#define EEPROM_ADDR_AUTH 2400
 #define EEPROM_2M_MARK 0xA5
+
+struct AuthCreds {
+    char login[33];
+    char password[65];
+    char host[64];
+};
+AuthCreds authCreds;
 
 #define EQ_MIGRATION_MARK 0xA5
 #define PORT_MIGRATION_MARK 0xA5
@@ -573,6 +581,7 @@ bool isValidHost(const char* s);
 void resolveServerHost();
 const char* serverAddress();
 void sendWhoRequest();
+String jsonEsc(const char* s);
 bool isBackupValid();
 void syncActiveServerByIP();
 
@@ -1617,11 +1626,14 @@ void saveSettings() {
     uint8_t cellMove = CELLMOVE_MARK;
     EEPROM.put(EEPROM_ADDR_CELLMOVE, cellMove);
 
+    EEPROM.put(EEPROM_ADDR_AUTH, authCreds);
+
     EEPROM.commit();
 }
 
 void loadSettings() {
     ensureEEPROM();
+    memset(&authCreds, 0, sizeof(authCreds));
     uint16_t magic = 0;
     EEPROM.get(EEPROM_ADDR_MAGIC, magic);
 
@@ -1659,6 +1671,21 @@ void loadSettings() {
 
         EEPROM.get(EEPROM_ADDR_MICGAIN, micGain);
         EEPROM.get(EEPROM_ADDR_UMZGAIN, umzGain);
+
+        EEPROM.get(EEPROM_ADDR_AUTH, authCreds);
+        authCreds.login[32] = '\0';
+        authCreds.password[64] = '\0';
+        authCreds.host[63] = '\0';
+        bool authOk = true;
+        for (int i = 0; authCreds.login[i]; i++) {
+            unsigned char c = (unsigned char)authCreds.login[i];
+            if (c < 0x20 || c == 0x7F || c == 0xFF) { authOk = false; break; }
+        }
+        for (int i = 0; authCreds.password[i]; i++) {
+            unsigned char c = (unsigned char)authCreds.password[i];
+            if (c < 0x20 || c == 0x7F || c == 0xFF) { authOk = false; break; }
+        }
+        if (!authOk) memset(&authCreds, 0, sizeof(authCreds));
 
         uint8_t flag2m = 0;
         EEPROM.get(EEPROM_ADDR_2MFLAG, flag2m);
@@ -2840,6 +2867,10 @@ void handleStatus() {
     json += "\"kanal_secret\":" + String(kanal_Secret) + ",";
     json += "\"priznak\":" + String(Priznak_pmr) + ",";
     json += "\"version\":\"" + String(VERSION) + "\",";
+    json += "\"authLogin\":\"" + jsonEsc(authCreds.login) + "\",";
+    json += "\"authSaved\":" + String(strlen(authCreds.login) > 0 ? "true" : "false") + ",";
+    json += "\"authHasPass\":" + String(strlen(authCreds.password) > 0 ? "true" : "false") + ",";
+    json += "\"authHost\":\"" + jsonEsc(authCreds.host) + "\",";
     json += "\"cells\":[";
     for (int i = 0; i < MAX_CELLS; i++) {
         if (i > 0) json += ",";
@@ -2858,6 +2889,36 @@ void handleStatus() {
     }
     json += "]}";
     server.send(200, "application/json", json);
+}
+
+String jsonEsc(const char* s) {
+    String r;
+    for (int i = 0; s[i]; i++) {
+        char c = s[i];
+        if (c == '"' || c == '\\') r += '\\';
+        r += c;
+    }
+    return r;
+}
+
+// V4.7.2: сохранение логина и пароля для входа на сервер PMR Radio+.
+void handleAuthSave() {
+    if (!server.hasArg("plain")) { server.send(400, "text/plain", "NO_DATA"); return; }
+    DynamicJsonDocument doc(512);
+    DeserializationError err = deserializeJson(doc, server.arg("plain"));
+    if (err) { server.send(400, "text/plain", "BAD_JSON"); return; }
+    String login = doc["login"] | "";
+    String pass = doc["password"] | "";
+    login.trim();
+    if (login.length() == 0 || login.length() > 32) { server.send(400, "text/plain", "BAD_LOGIN"); return; }
+    if (pass.length() == 0 || pass.length() > 64) { server.send(400, "text/plain", "BAD_PASSWORD"); return; }
+    memset(&authCreds, 0, sizeof(authCreds));
+    strncpy(authCreds.login, login.c_str(), 32);
+    strncpy(authCreds.password, pass.c_str(), 64);
+    strncpy(authCreds.host, activeIP, 63);
+    saveSettings();
+    Serial.println("AUTH: credentials saved");
+    server.send(200, "text/plain", "OK");
 }
 
 // V4.7.2: список участников канала для окна «КТО».
@@ -3318,8 +3379,9 @@ body.light .whoBtn.primary{background:#177f6c;border-color:#1fa48c;color:#eafff9
 </main>
 </div>
 <aside id="drawer" class="drawer">
-  <div class="drawerhead"><b>НАСТРОЙКИ</b><button class="closebtn" onclick="toggleSettings()">&#215;</button></div>
-  <div class="sect"><div class="stitle">ОФОРМЛЕНИЕ</div><button class="wide" id="themeBtn" onclick="toggleTheme()">Тема: тёмная</button></div>
+<div class="drawerhead"><b>НАСТРОЙКИ</b><button class="closebtn" onclick="toggleSettings()">&#215;</button></div>
+<div class="sect" id="authSect"><div class="stitle">ВХОД НА СЕРВЕР</div><div style="font-size:10px;color:#8fa19f;margin-bottom:6px;line-height:1.35">Логин и пароль выдаёт администратор PMR Radio+ (krik@bee-network.ru). Для нового сервера адрес по умолчанию: pmr-1.bee-network.ru.</div><input id="authLogin" type="text" maxlength="32" placeholder="Логин" autocomplete="off"><input id="authPassword" type="password" maxlength="64" placeholder="Пароль" autocomplete="off"><div class="srow"><span>Данные входа</span><span id="authStatus">не введены</span></div><button class="green" type="button" onclick="saveAuth()">Сохранить и выйти</button><div style="font-size:10px;color:#7f918e;margin-top:6px;line-height:1.35">Логин и пароль сохраняются на устройстве; защищённый вход PMR 1.100+ в этой версии пока не выполняется.</div></div>
+<div class="sect"><div class="stitle">ОФОРМЛЕНИЕ</div><button class="wide" id="themeBtn" onclick="toggleTheme()">Тема: тёмная</button></div>
   <div class="sect"><div class="srow"><span>ГРОМКОСТЬ</span><span id="volVal2">50 %</span></div><input id="volSlider" type="range" min="0" max="100" value="50" oninput="setVolume(this.value)" onchange="saveVolume()"></div>
   <div class="sect"><div class="stitle">УСИЛЕНИЕ</div>
     <div style="font-size:11px;color:#7e918e;margin-bottom:4px;">Микрофон, ×</div><input id="micGain" type="number" step="0.1" min="0" max="10" value="0">
@@ -3352,7 +3414,7 @@ body.light .whoBtn.primary{background:#177f6c;border-color:#1fa48c;color:#eafff9
   </div>
 </div>
 <script>
-let S=null, editCell=0, editSrv=0, pttLatch=false, knobDrag=false, knobStartY=0, knobStartVol=50, knobLastSend=0, volHoldUntil=0, volLocal=50;
+let S=null, editCell=0, editSrv=0, pttLatch=false, knobDrag=false, knobStartY=0, knobStartVol=50, knobLastSend=0, volHoldUntil=0, volLocal=50, authLoaded=false;
 const EQN=['NORMAL','BASS','TREBLE','VOCAL','LOUD'];
 const $=function(id){return document.getElementById(id);};
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},1800);}
@@ -3428,6 +3490,17 @@ function saveCell(){const d={cell:editCell,ip:$('eCellIp').value.trim(),index:pa
 function saveServer(){const d={server:editSrv,ip:$('eSrvIp').value.trim(),port_prm:parseInt($('eSrvPrm').value)||26010,port_prd:parseInt($('eSrvPrd').value)||15000};fetch('/server',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(function(r){return r.text();}).then(function(t){toast(t==='OK'?'Сервер S'+(editSrv+1)+' сохранён':'Ошибка: '+t);updateStatus();});}
 function selectCell(n){editCell=n;for(let i=0;i<5;i++){const b=$('cellb'+i);if(b)b.classList.toggle('active',i===n);}fetchT('/cell_set?set='+n).then(function(){updateStatus();setTimeout(function(){if(S&&S.cells&&S.cells[n]){const c=S.cells[n];toast('M'+(n+1)+': группа '+c.grp+', канал '+(c.ch===0?'R':c.ch));}},350);});}
 function selectServer(n){editSrv=n;fetchT('/server_set?set='+n).then(function(){updateStatus();});}
+function saveAuth(){
+  const l=$('authLogin').value.trim();
+  const p=$('authPassword').value;
+  if(!l){toast('Введите логин');return;}
+  if(p.length===0){toast('Введите пароль');return;}
+  fetch('/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({login:l,password:p})}).then(function(r){return r.text();}).then(function(t){
+    if(t==='OK'){$('authPassword').value='';toast('Логин и пароль сохранены');}
+    else{toast('Ошибка: '+t);}
+    updateStatus();
+  }).catch(function(){toast('Нет связи с устройством');});
+}
 function pttDown(e){if(pttLatch)return;fetchT('/ptt?state=1').then(function(){updateStatus();});}
 function pttUp(e){if(pttLatch)return;fetchT('/ptt?state=0').then(function(){updateStatus();});}
 function pttDbl(){pttLatch=!pttLatch;fetchT('/ptt?state='+(pttLatch?1:0)).then(function(){toast(pttLatch?'PTT зафиксирован':'PTT отпущен');updateStatus();});}
@@ -3488,6 +3561,8 @@ function updateStatus(){fetch('/status',{cache:'no-store'}).then(function(r){ret
   if(es){$('editSrvLabel').textContent='S'+(editSrv+1);setVal('eSrvIp',es.ip);setVal('eSrvPrm',es.prm);setVal('eSrvPrd',es.prd);}
   for(let i=0;i<5;i++){const b=$('esb'+i);if(b)b.classList.toggle('active',i===editSrv);}
   $('wifiInfo').textContent=(d.wifiConnected?'Wi-Fi: '+d.ssid+' ('+d.rssi+' dBm)':'Wi-Fi отключён')+' · IP: '+d.ip;
+  if(!authLoaded){$('authLogin').value=d.authLogin||'';authLoaded=true;}
+  const ast=$('authStatus');if(ast)ast.textContent=d.authSaved?'сохранены':'не введены';
 }).catch(function(){});}
 updateStatus();
 setInterval(updateStatus,500);
@@ -3519,6 +3594,7 @@ void setupWebServer() {
     server.on("/", HTTP_GET, handleRoot);
     server.on("/status", HTTP_GET, handleStatus);
     server.on("/who", HTTP_GET, handleWho);
+    server.on("/auth", HTTP_POST, handleAuthSave);
     server.on("/control", HTTP_GET, handleControl);
     server.on("/cell_set", HTTP_GET, handleCellSet);
     server.on("/cell", HTTP_POST, handleCellSave);
