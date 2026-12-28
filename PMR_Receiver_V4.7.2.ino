@@ -125,7 +125,7 @@
 //      PTT/микрофон, тест 1000 Гц, веб-сервер и страница.
 // ИЗМЕНЕНИЯ V4.5.3:
 //   1. Число клиентов в канале берётся из команды сервера 110 (4 байта:
-//      cmd, kanal, count lo, count hi) — как в приложении PMR RADIO+
+//      cmd, kanal, count lo, count hi) — как в приложении-образце
 //      (PmrSocket.java). Раньше пакет терялся в ветке len==4, и в интерфейсе
 //      стоял прочерк. Теперь «КЛИЕНТОВ» показывает реальное значение.
 //   2. Звук: полосовой фильтр 200..3400 Гц (ФВЧ убирает гул и низкочастотный
@@ -212,7 +212,7 @@
 //   8. Кнопка PTT удалена — устройство только принимает.
 //   9. Светлая/тёмная тема, меню настроек и обработка звука — из V4.4.0.
 // ИЗМЕНЕНИЯ V4.4.0:
-//   1. Веб-интерфейс переделан по образцу PMR RADIO+: тёмное оформление
+//   1. Веб-интерфейс переделан по образцу мобильного макета: тёмное оформление
 //      по умолчанию, крупная карточка статуса (состояние, пакеты, CH, группа,
 //      свой ID, индикатор MIC), круглая ручка «КАНАЛ» с указателем,
 //      кнопки M1..M5 и кнопка SCAN.
@@ -450,6 +450,24 @@ float noiseFloor = 0;
 volatile int clientsInChannel = -1;
 volatile unsigned long lastClientsUpdate = 0;
 
+// V4.7.2: список участников канала (ответ сервера cmd=234, запись 13 байт).
+#define MAX_WHO_ENTRIES 64
+struct WhoEntry {
+    uint16_t number;
+    uint16_t cod;
+    uint16_t id;
+    uint16_t port;
+    uint8_t ip0, ip1, ip2, ip3;
+    bool ban;
+};
+WhoEntry whoEntries[MAX_WHO_ENTRIES];
+volatile int whoCount = 0;
+volatile unsigned long lastWhoUpdate = 0;
+volatile bool whoRequestPending = false;
+unsigned long lastWhoRequest = 0;
+int whoReqCount = 0;
+int whoRespCount = 0;
+
 // V4.5.8: тест-сигнал 1000 Гц в канал (V4.5.9 — 5 секунд), кнопка на главном экране.
 volatile bool toneTestActive = false;
 unsigned long toneTestStart = 0;
@@ -554,6 +572,7 @@ bool isValidIP(const char* s);
 bool isValidHost(const char* s);
 void resolveServerHost();
 const char* serverAddress();
+void sendWhoRequest();
 bool isBackupValid();
 void syncActiveServerByIP();
 
@@ -1087,11 +1106,15 @@ void sendToneFrame() {
 }
 
 void taskReceive(void* param) {
-    uint8_t buffer[PACKET_SIZE + 10];
+    uint8_t buffer[1500];
     bool firstPacket = true;
 
     while (true) {
         if (WiFi.status() == WL_CONNECTED && !otaInProgress) {
+            if (whoRequestPending) {
+                whoRequestPending = false;
+                if (serverLinkOn) sendWhoRequest();
+            }
             // V4.6.0: PTT — передача с микрофона; приём в это время не ведём.
             if (pttActive) {
                 if (serverLinkOn && registered && !toneTestActive) {
@@ -1122,7 +1145,7 @@ void taskReceive(void* param) {
                 }
                 if (serverLinkOn && rxCount < MAX_BUFFER_LEVEL - 2) {
                     int len = udp.parsePacket();
-                    if (len > 0 && len <= PACKET_SIZE + 10) {
+                    if (len > 0 && len <= (int)sizeof(buffer)) {
                         int readLen = udp.read(buffer, len);
                         if (readLen > 0) {
                             processReceivedPacket(buffer, readLen);
@@ -1940,6 +1963,22 @@ void sendKeepalive() {
     lastKeepaliveResponse = millis();
 }
 
+// V4.7.2: запрос списка участников канала (cmd=234) на порт portPrd + kanalPrd.
+void sendWhoRequest() {
+    if (WiFi.status() != WL_CONNECTED) return;
+    if (!serverLinkOn || activePortPRD == 0 || kanal_PRD == 0) return;
+    unsigned long now = millis();
+    if (lastWhoRequest != 0 && now - lastWhoRequest < 500) return;
+    lastWhoRequest = now;
+    if (resolvedServerIP[0] == '\0') resolveServerHost();
+    uint8_t cmd[4] = {234, (uint8_t)(kanal_PRD & 0xFF), 0, 0};
+    udp.beginPacket(serverAddress(), activePortPRD + kanal_PRD);
+    udp.write(cmd, 4);
+    udp.endPacket();
+    whoReqCount++;
+    Serial.printf("WHO: request sent to port %d\n", activePortPRD + kanal_PRD);
+}
+
 // V4.5.5/V4.5.3: сглаживание буфера — не более одного кадра за такт
 // и только при избытке над целевым уровнем.
 void smoothBuffer() {
@@ -1964,6 +2003,7 @@ void processReceivedPacket(uint8_t* data, int len) {
     if (len == 4 && zag->command == 110) {
         int count = (int)data[2] | ((int)data[3] << 8);
         if (data[1] == 0 || data[1] == kanal_PRD) {
+            if (clientsInChannel != count) whoRequestPending = true;
             clientsInChannel = count;
             lastClientsUpdate = millis();
             // V4.6.4: сервер подтвердил нас (число клиентов) — регистрация есть.
@@ -1973,6 +2013,33 @@ void processReceivedPacket(uint8_t* data, int len) {
                 registrationAttempts = 0;
                 Serial.printf("Registered on server! (cmd=110, clients=%d)\n", count);
             }
+        }
+        return;
+    }
+
+    // V4.7.2: cmd 234 — список участников канала (заголовок 4 байта + записи 13 байт).
+    if (zag->command == 234 && len >= 4) {
+        if (data[1] == 0 || data[1] == kanal_PRD) {
+            int cnt = (len - 4) / 13;
+            if (cnt > MAX_WHO_ENTRIES) cnt = MAX_WHO_ENTRIES;
+            WhoEntry tmp[MAX_WHO_ENTRIES];
+            for (int i = 0; i < cnt; i++) {
+                int off = 4 + i * 13;
+                tmp[i].number = (uint16_t)(data[off] | ((uint16_t)data[off + 1] << 8));
+                tmp[i].cod = (uint16_t)(data[off + 2] | ((uint16_t)data[off + 3] << 8));
+                tmp[i].id = (uint16_t)(data[off + 4] | ((uint16_t)data[off + 5] << 8));
+                tmp[i].port = (uint16_t)(data[off + 6] | ((uint16_t)data[off + 7] << 8));
+                tmp[i].ip0 = data[off + 8];
+                tmp[i].ip1 = data[off + 9];
+                tmp[i].ip2 = data[off + 10];
+                tmp[i].ip3 = data[off + 11];
+                tmp[i].ban = (data[off + 12] != 0);
+            }
+            for (int i = 0; i < cnt; i++) whoEntries[i] = tmp[i];
+            whoCount = cnt;
+            lastWhoUpdate = millis();
+            whoRespCount++;
+            Serial.printf("WHO: list received, entries=%d\n", cnt);
         }
         return;
     }
@@ -2793,6 +2860,39 @@ void handleStatus() {
     server.send(200, "application/json", json);
 }
 
+// V4.7.2: список участников канала для окна «КТО».
+void handleWho() {
+    if (server.hasArg("req") && server.arg("req") == "1") whoRequestPending = true;
+    int cnt = whoCount;
+    bool hasData = (lastWhoUpdate > 0);
+    unsigned long age = hasData ? (millis() - lastWhoUpdate) : 0;
+    String json = "{";
+    json += "\"count\":" + String(cnt) + ",";
+    json += "\"hasData\":" + String(hasData ? "true" : "false") + ",";
+    json += "\"age\":" + String(age) + ",";
+    json += "\"reqCount\":" + String(whoReqCount) + ",";
+    json += "\"respCount\":" + String(whoRespCount) + ",";
+    json += "\"reqAge\":" + String(lastWhoRequest ? (millis() - lastWhoRequest) : 0) + ",";
+    json += "\"link\":" + String(serverLinkOn ? "true" : "false") + ",";
+    json += "\"registered\":" + String(registered ? "true" : "false") + ",";
+    json += "\"clients\":" + String(clientsInChannel) + ",";
+    json += "\"entries\":[";
+    for (int i = 0; i < cnt; i++) {
+        if (i > 0) json += ",";
+        WhoEntry &e = whoEntries[i];
+        String ip = String(e.ip0) + "." + String(e.ip1) + "." + String(e.ip2) + "." + String(e.ip3);
+        json += "{\"n\":" + String(e.number) +
+                ",\"cod\":" + String(e.cod) +
+                ",\"id\":" + String(e.id) +
+                ",\"port\":" + String(e.port) +
+                ",\"ip\":\"" + ip + "\"" +
+                ",\"ban\":" + String(e.ban ? "true" : "false") +
+                ",\"self\":" + String(e.id == Priznak_pmr ? "true" : "false") + "}";
+    }
+    json += "]}";
+    server.send(200, "application/json", json);
+}
+
 void handleOTAStatus() {
     String json = "{";
     json += "\"enabled\":true,";
@@ -2836,17 +2936,8 @@ void handleNotFound() {
 // Индикатор MIC обновляется по уровню принимаемого звука (12 сегментов).
 // ============================================================================
 
-void handleRoot() {
-    server.send(200, "text/html", getWebPage());
-}
-
-String getWebPage() {
-    String html;
-    html.reserve(48000);
-    html += "<!DOCTYPE html><html lang='ru'><head><meta charset='UTF-8'>";
-    html += "<meta name='viewport' content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no'>";
-    html += "<title>PMR RADIO+</title>";
-    html += R"PMR(<style>
+static const char* getPageHtml() {
+    static const char PAGE_HTML[] PROGMEM = R"PMR(<!DOCTYPE html><html lang='ru'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no'><title>PMR ESP32 RADIO</title><style>
 *{box-sizing:border-box}
 body{margin:0;background:#0b0f10;color:#e8f0ef;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif}
 body.light{background:#eef3f2;color:#182221}
@@ -3164,10 +3255,34 @@ body.light .app{background:#eef3f2;border-color:#cfdbd9}
 .ptthint{font-size:10px}
 .drawer{padding:10px}
 }
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.58);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal.open{display:flex}
+.whoWin{width:min(430px,94vw);max-height:80vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#202931,#151b21);border:1px solid #43515e;border-radius:18px;box-shadow:0 16px 42px rgba(0,0,0,.55);padding:14px;color:#eaf1f4}
+.whoHead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px}
+.whoTitle{font-size:16px;font-weight:900;letter-spacing:1px;color:#f2f7f9}
+.whoSub{font-size:11px;color:#9fb0ba;margin-bottom:10px}
+.whoList{overflow-y:auto;display:flex;flex-direction:column;gap:7px;max-height:52vh}
+.whoItem{display:flex;align-items:center;gap:10px;background:#1c252d;border:1px solid #303c47;border-radius:11px;padding:9px 10px}
+.whoItem.self{border-color:#dca841}
+.whoNum{min-width:34px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#2f968c,#1d615d);color:#f2fffd;font-size:12px;font-weight:800}
+.whoMain{flex:1;min-width:0}
+.whoName{font-size:13px;font-weight:800;color:#eef5f7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.whoMeta{font-size:10px;color:#93a5af;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.whoBadge{font-size:9px;font-weight:800;color:#ffd6d2;background:rgba(214,68,67,.22);border:1px solid rgba(236,90,88,.55);border-radius:7px;padding:2px 5px}
+.whoEmpty{font-size:12px;color:#9fb0ba;text-align:center;padding:16px 6px}
+.whoFoot{display:flex;gap:8px;margin-top:12px}
+.whoBtn{flex:1;border-radius:10px;padding:9px 10px;font-size:12px;font-weight:700;cursor:pointer;background:linear-gradient(180deg,#394550,#252e37);border:1px solid #4e5f6c;color:#eef5f7;font-family:inherit}
+.whoBtn.primary{background:linear-gradient(180deg,#329c90,#1e6a65);border-color:#48c9bd}
+body.light .whoWin{background:linear-gradient(180deg,#ffffff,#f1f6f5);border-color:#cfdbd9;color:#182221}
+body.light .whoTitle,body.light .whoName{color:#182221}
+body.light .whoSub,body.light .whoMeta,body.light .whoEmpty{color:#5b6f6b}
+body.light .whoItem{background:#f5f9f8;border-color:#d6e1df}
+body.light .whoBtn{background:#f2f6f5;border-color:#cfdbd9;color:#182221}
+body.light .whoBtn.primary{background:#177f6c;border-color:#1fa48c;color:#eafff9}
 </style></head><body>
 <div class="app"><div class="mainarea">
 <header class="topbar">
-  <div><div class="logo">PMR RADIO+<span id="lockMark" class="hlock"></span></div><div class="ver" id="ver">v4.7.2</div></div>
+  <div><div class="logo">PMR ESP32 RADIO<span id="lockMark" class="hlock"></span></div><div class="ver" id="ver">v4.7.2</div></div>
   <div class="topbtns">
     <button id="btn2m" class="tbtn" onclick="toggle2M()">2M</button>
     <button id="btn1k" class="tbtn small t1k" onclick="toneTest()">1k</button>
@@ -3228,6 +3343,14 @@ body.light .app{background:#eef3f2;border-color:#cfdbd9}
   <div class="sect"><div class="stitle">СЛУЖЕБНОЕ</div><button class="wide" onclick="rebootDevice()">Перезагрузить</button></div>
 </aside></div>
 <div id="toast" class="toast"></div>
+<div id="whoModal" class="modal" onclick="if(event.target===this)closeWho()">
+  <div class="whoWin" role="dialog" aria-modal="true" aria-label="Кто в канале">
+    <div class="whoHead"><div class="whoTitle">КТО В КАНАЛЕ</div><button class="closebtn" type="button" onclick="closeWho()">&#215;</button></div>
+    <div class="whoSub" id="whoSubtitle">Запрос списка участников…</div>
+    <div class="whoList" id="whoList"><div class="whoEmpty">Загрузка…</div></div>
+    <div class="whoFoot"><button class="whoBtn primary" type="button" onclick="refreshWho(true)">Обновить</button><button class="whoBtn" type="button" onclick="closeWho()">Закрыть</button></div>
+  </div>
+</div>
 <script>
 let S=null, editCell=0, editSrv=0, pttLatch=false, knobDrag=false, knobStartY=0, knobStartVol=50, knobLastSend=0, volHoldUntil=0, volLocal=50;
 const EQN=['NORMAL','BASS','TREBLE','VOCAL','LOUD'];
@@ -3247,7 +3370,53 @@ function fetchT(u){return fetch(u,{cache:'no-store'}).then(function(r){return r.
 function toggle2M(){fetchT('/mode2m?toggle=1').then(function(){updateStatus();});}
 function togglePower(){fetchT('/power').then(function(){updateStatus();});}
 function toggleScan(){fetchT('/scan_toggle').then(function(){updateStatus();});}
-function showWho(){if(S){toast('В канале: '+(S.clients>=0?S.clients:'нет данных'));}else{toast('Нет данных');}}
+let whoTimer=null, whoReqAt=0, whoOpenAt=0;
+function showWho(){openWho();}
+function openWho(){
+  const m=$('whoModal'); if(!m)return;
+  whoOpenAt=Date.now();
+  m.classList.add('open');
+  $('whoList').innerHTML='<div class="whoEmpty">Запрос списка участников…</div>';
+  $('whoSubtitle').textContent='Подключение к серверу…';
+  refreshWho(true);
+  if(whoTimer)clearInterval(whoTimer);
+  whoTimer=setInterval(function(){refreshWho(false);},800);
+}
+function closeWho(){
+  const m=$('whoModal'); if(m)m.classList.remove('open');
+  if(whoTimer){clearInterval(whoTimer);whoTimer=null;}
+}
+function refreshWho(req){
+  if(req){const now=Date.now();if(now-whoReqAt<700)return;whoReqAt=now;}
+  fetch('/who'+(req?'?req=1':'?req=0'),{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){renderWho(d);}).catch(function(){$('whoSubtitle').textContent='Нет связи с устройством';});
+}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function renderWho(d){
+  const list=$('whoList'); if(!list)return;
+  const arr=(d&&d.entries)?d.entries:[];
+  const waiting=(!d.hasData&&Date.now()-whoOpenAt<2500);
+  let sub='Участников: '+arr.length;
+  if(!d.link){sub='Связь с сервером выключена';}
+  else if(waiting){sub='Ожидание ответа сервера…';}
+  else if(!d.hasData){sub='Список не получен'+(d.clients>=0?' · в канале: '+d.clients:'');}
+  else if(d.clients>=0){sub+=' · на сервере: '+d.clients;}
+  $('whoSubtitle').textContent=sub;
+  if(!arr.length){
+    let msg='Список ещё не получен';
+    if(d&&d.hasData){msg='В канале никого нет';}
+    else if(!waiting){msg='Сервер не прислал список участников'+(d&&d.clients>=0?(' · в канале: '+d.clients):'');}
+    list.innerHTML='<div class="whoEmpty">'+msg+'</div>';
+    return;
+  }
+  let h='';
+  for(let i=0;i<arr.length;i++){
+    const e=arr[i];
+    const title=e.self?'Вы (ID '+e.id+')':('ID '+e.id);
+    const meta='Номер '+e.n+' · '+e.ip+':'+e.port+(e.cod?' · код '+e.cod:'');
+    h+='<div class="whoItem'+(e.self?' self':'')+'"><div class="whoNum">'+(i+1)+'</div><div class="whoMain"><div class="whoName">'+esc(title)+'</div><div class="whoMeta">'+esc(meta)+'</div></div>'+(e.ban?'<span class="whoBadge">бан</span>':'')+'</div>';
+  }
+  list.innerHTML=h;
+}
 function toneTest(){fetchT('/tone').then(function(t){if(t==='OK'){$('btn1k').classList.add('active');document.body.classList.add('tx');$('stateText').textContent='▲ ПЕРЕДАЧА';}toast(t==='OK'?'Тест 1000 Гц · 5 с':'Связь с сервером выключена');});}
 function applyVolumeLocal(v){v=Math.max(0,Math.min(100,Math.round(v)));volLocal=v;$('volVal').textContent=v+' %';$('volVal2').textContent=v+' %';$('volSlider').value=v;if(S)S.volume=v;drawKnob();}
 function setVolume(v){applyVolumeLocal(v);volHoldUntil=Date.now()+900;fetch('/control?volume='+Math.round(v));}
@@ -3323,7 +3492,23 @@ function updateStatus(){fetch('/status',{cache:'no-store'}).then(function(r){ret
 updateStatus();
 setInterval(updateStatus,500);
 </script></body></html>)PMR";
-    return html;
+    return PAGE_HTML;
+}
+
+void handleRoot() {
+    const char* page = getPageHtml();
+    server.setContentLength(CONTENT_LENGTH_UNKNOWN);
+    server.send(200, "text/html", String());
+    const size_t total = strlen_P(page);
+    const size_t chunk = 2048;
+    for (size_t i = 0; i < total; i += chunk) {
+        size_t n = total - i;
+        if (n > chunk) n = chunk;
+        server.sendContent_P(page + i, n);
+        yield();
+    }
+    server.sendContent(String());
+    server.setContentLength(CONTENT_LENGTH_NOT_SET);
 }
 
 // ============================================================================
@@ -3333,6 +3518,7 @@ setInterval(updateStatus,500);
 void setupWebServer() {
     server.on("/", HTTP_GET, handleRoot);
     server.on("/status", HTTP_GET, handleStatus);
+    server.on("/who", HTTP_GET, handleWho);
     server.on("/control", HTTP_GET, handleControl);
     server.on("/cell_set", HTTP_GET, handleCellSet);
     server.on("/cell", HTTP_POST, handleCellSave);
