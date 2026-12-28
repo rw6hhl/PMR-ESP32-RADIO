@@ -1,129 +1,200 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1160" viewBox="0 0 1400 1160">
-  <rect x="0" y="0" width="1400" height="1160" fill="#f8fafc"/>
-  <rect x="12" y="12" width="1376" height="1136" rx="24" fill="#ffffff" stroke="#dbe5ea" stroke-width="2"/>
-  <text x="700" y="54" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="700" fill="#17262e">PMR ESP32 RADIO — схема подключения микрофона, PTT и двухцветного светодиода</text>
-  <text x="700" y="84" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="15" fill="#5d6f7c">ESP32 DevKit (30 или 38 выводов) · прошивка V4.7.4</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1560" viewBox="0 0 1400 1560">
+  <rect x="0" y="0" width="1400" height="1560" fill="#f8fafc"/>
+  <rect x="12" y="12" width="1376" height="1536" rx="24" fill="#ffffff" stroke="#dbe5ea" stroke-width="2"/>
+  <text x="700" y="52" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="700" fill="#17262e">PMR ESP32 RADIO — схема подключения микрофона, PTT, светодиода и усилителя MAX98357A</text>
+  <text x="700" y="80" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="15" fill="#5d6f7c">ESP32 DevKit (30 или 38 выводов) · прошивка V4.7.4</text>
 
   <!-- ESP32 board -->
-  <rect x="500" y="140" width="400" height="520" rx="26" fill="#1b2730" stroke="#3a4f5e" stroke-width="3"/>
-  <text x="700" y="188" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="700" fill="#ffffff">ESP32 DevKit</text>
-  <text x="700" y="212" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#9fb4c0">ESP32-WROOM-32</text>
+  <rect x="520" y="120" width="400" height="544" rx="26" fill="#1b2730" stroke="#3a4f5e" stroke-width="3"/>
+  <text x="720" y="162" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="700" fill="#ffffff">ESP32 DevKit</text>
+  <text x="720" y="184" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#9fb4c0">ESP32-WROOM-32</text>
 
   <!-- left pins -->
-  <rect x="486" y="274" width="28" height="12" rx="3" fill="#d64545"/>
-  <text x="528" y="285" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#ffffff">3V3</text>
-  <rect x="486" y="404" width="28" height="12" rx="3" fill="#e08a1e"/>
-  <text x="528" y="415" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#ffffff">GPIO34 (ADC1_CH6)</text>
-  <rect x="486" y="544" width="28" height="12" rx="3" fill="#111111"/>
-  <text x="528" y="555" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#ffffff">GND</text>
-  <rect x="486" y="604" width="28" height="12" rx="3" fill="#2e9d5b"/>
-  <text x="528" y="615" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#ffffff">GPIO4 (зелёный)</text>
+  <rect x="506" y="264" width="28" height="12" rx="3" fill="#d64545"/>
+  <text x="548" y="275" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#ffffff">3V3</text>
+  <rect x="506" y="374" width="28" height="12" rx="3" fill="#e08a1e"/>
+  <text x="548" y="385" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#ffffff">GPIO34 (ADC1_CH6)</text>
+  <rect x="506" y="484" width="28" height="12" rx="3" fill="#111111"/>
+  <text x="548" y="495" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#ffffff">GND</text>
+  <rect x="506" y="574" width="28" height="12" rx="3" fill="#2e9d5b"/>
+  <text x="548" y="585" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#ffffff">GPIO4 (зелёный LED RX)</text>
 
   <!-- right pins -->
-  <rect x="886" y="354" width="28" height="12" rx="3" fill="#2e7dd1"/>
-  <text x="872" y="365" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#ffffff">GPIO27 (INPUT_PULLUP)</text>
-  <rect x="886" y="514" width="28" height="12" rx="3" fill="#111111"/>
-  <text x="872" y="525" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#ffffff">GND</text>
-  <rect x="886" y="604" width="28" height="12" rx="3" fill="#d64545"/>
-  <text x="872" y="615" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#ffffff">GPIO32 (красный)</text>
+  <rect x="906" y="204" width="28" height="12" rx="3" fill="#d64545"/>
+  <text x="892" y="214" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#ffffff">VIN (5V)</text>
+  <rect x="906" y="256" width="28" height="12" rx="3" fill="#2e7dd1"/>
+  <text x="892" y="266" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#ffffff">GPIO2 (синий LED Wi-Fi)</text>
+  <rect x="906" y="308" width="28" height="12" rx="3" fill="#2e7dd1"/>
+  <text x="892" y="318" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#ffffff">GPIO27 (INPUT_PULLUP)</text>
+  <rect x="906" y="360" width="28" height="12" rx="3" fill="#111111"/>
+  <text x="892" y="370" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#ffffff">GND</text>
+  <rect x="906" y="412" width="28" height="12" rx="3" fill="#2e7dd1"/>
+  <text x="892" y="422" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#ffffff">GPIO26 (BCLK)</text>
+  <rect x="906" y="464" width="28" height="12" rx="3" fill="#2e7dd1"/>
+  <text x="892" y="474" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#ffffff">GPIO25 (LRC / WS)</text>
+  <rect x="906" y="516" width="28" height="12" rx="3" fill="#2e7dd1"/>
+  <text x="892" y="526" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#ffffff">GPIO33 (DIN)</text>
+  <rect x="906" y="624" width="28" height="12" rx="3" fill="#d64545"/>
+  <text x="892" y="634" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#ffffff">GPIO32 (красный LED TX)</text>
 
   <!-- microphone module -->
-  <rect x="60" y="205" width="300" height="365" rx="18" fill="#eef4f7" stroke="#7b96a6" stroke-width="2"/>
-  <text x="210" y="243" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" fill="#1d303b">Модуль микрофона</text>
-  <text x="210" y="267" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#536b7a">аналоговый, с предусилителем</text>
-  <text x="210" y="290" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#2d6a5e">MAX9814 / MAX4466</text>
-  <!-- mic icon -->
-  <rect x="114" y="318" width="34" height="58" rx="17" fill="#cfdfe7" stroke="#557182" stroke-width="3"/>
-  <path d="M102 350 Q102 392 131 392 Q160 392 160 350" fill="none" stroke="#557182" stroke-width="4" stroke-linecap="round"/>
-  <line x1="131" y1="392" x2="131" y2="416" stroke="#557182" stroke-width="4"/>
-  <line x1="110" y1="416" x2="152" y2="416" stroke="#557182" stroke-width="4" stroke-linecap="round"/>
-  <text x="131" y="455" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#536b7a">OUT — аналоговый</text>
-  <text x="131" y="473" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#536b7a">сигнал</text>
+  <rect x="60" y="190" width="340" height="370" rx="18" fill="#eef4f7" stroke="#7b96a6" stroke-width="2"/>
+  <text x="230" y="228" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" fill="#1d303b">Модуль микрофона</text>
+  <text x="230" y="252" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#536b7a">аналоговый, с предусилителем</text>
+  <text x="230" y="276" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#2d6a5e">MAX9814 / MAX4466</text>
+  <rect x="134" y="302" width="34" height="56" rx="17" fill="#cfdfe7" stroke="#557182" stroke-width="3"/>
+  <path d="M122 336 Q122 378 151 378 Q180 378 180 336" fill="none" stroke="#557182" stroke-width="4" stroke-linecap="round"/>
+  <line x1="151" y1="378" x2="151" y2="400" stroke="#557182" stroke-width="4"/>
+  <line x1="130" y1="400" x2="172" y2="400" stroke="#557182" stroke-width="4" stroke-linecap="round"/>
+  <text x="151" y="426" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#536b7a">OUT — аналоговый</text>
+  <text x="151" y="444" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#536b7a">сигнал</text>
 
   <!-- mic pins -->
-  <rect x="344" y="324" width="24" height="12" rx="3" fill="#d64545"/>
-  <text x="334" y="335" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d303b">VCC</text>
-  <rect x="344" y="424" width="24" height="12" rx="3" fill="#e08a1e"/>
-  <text x="334" y="435" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d303b">OUT</text>
-  <rect x="344" y="524" width="24" height="12" rx="3" fill="#111111"/>
-  <text x="334" y="535" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d303b">GND</text>
+  <rect x="376" y="304" width="24" height="12" rx="3" fill="#d64545"/>
+  <text x="366" y="319" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d303b">VCC</text>
+  <rect x="376" y="414" width="24" height="12" rx="3" fill="#e08a1e"/>
+  <text x="366" y="429" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d303b">OUT</text>
+  <rect x="376" y="504" width="24" height="12" rx="3" fill="#111111"/>
+  <text x="366" y="519" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d303b">GND</text>
 
   <!-- mic wires -->
-  <path d="M368 330 C418 330 432 280 486 280" fill="none" stroke="#d64545" stroke-width="4" stroke-linecap="round"/>
-  <text x="420" y="302" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#b33232">3,3 В</text>
-  <path d="M368 430 C418 430 432 410 486 410" fill="none" stroke="#e08a1e" stroke-width="4" stroke-linecap="round"/>
-  <text x="420" y="452" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#a45f08">OUT (0…3,1 В)</text>
-  <path d="M368 530 C418 530 432 550 486 550" fill="none" stroke="#111111" stroke-width="4" stroke-linecap="round"/>
-  <text x="420" y="554" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#111111">GND</text>
+  <path d="M400 310 C450 310 456 270 506 270" fill="none" stroke="#d64545" stroke-width="4" stroke-linecap="round"/>
+  <text x="445" y="272" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#b33232">3,3 В</text>
+  <path d="M400 420 C452 420 458 380 506 380" fill="none" stroke="#e08a1e" stroke-width="4" stroke-linecap="round"/>
+  <text x="455" y="442" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#a45f08">OUT (0…3,1 В)</text>
+  <path d="M400 510 C452 510 458 490 506 490" fill="none" stroke="#111111" stroke-width="4" stroke-linecap="round"/>
+  <text x="450" y="534" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#111111">GND</text>
 
   <!-- PTT button module -->
-  <rect x="1040" y="235" width="300" height="370" rx="18" fill="#eef4f7" stroke="#7b96a6" stroke-width="2"/>
-  <text x="1190" y="273" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" fill="#1d303b">Кнопка PTT</text>
-  <text x="1190" y="297" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#536b7a">нормально открытая, на замыкание</text>
+  <rect x="1060" y="190" width="280" height="350" rx="18" fill="#eef4f7" stroke="#7b96a6" stroke-width="2"/>
+  <text x="1200" y="228" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" fill="#1d303b">Кнопка PTT</text>
+  <text x="1200" y="252" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#536b7a">нормально открытая, на замыкание</text>
+  <rect x="1034" y="308" width="24" height="12" rx="3" fill="#2e7dd1"/>
+  <text x="1072" y="300" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#1d303b">контакт 1</text>
+  <rect x="1034" y="360" width="24" height="12" rx="3" fill="#111111"/>
+  <text x="1072" y="390" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#1d303b">контакт 2</text>
+  <path d="M1058 314 H1100 V345 H1160" fill="none" stroke="#2e7dd1" stroke-width="4" stroke-linecap="round"/>
+  <path d="M1058 366 H1140 V435 H1160" fill="none" stroke="#111111" stroke-width="4" stroke-linecap="round"/>
+  <rect x="1160" y="320" width="150" height="150" rx="16" fill="#d7e3e9" stroke="#5b7687" stroke-width="3"/>
+  <circle cx="1235" cy="395" r="30" fill="#2e7dd1" stroke="#1a4f8f" stroke-width="3"/>
+  <text x="1235" y="402" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#ffffff">PTT</text>
+  <text x="1078" y="505" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#1d303b">GPIO27 → контакт 1</text>
+  <text x="1078" y="527" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#1d303b">GND → контакт 2</text>
 
-  <!-- button terminals -->
-  <rect x="1028" y="344" width="24" height="12" rx="3" fill="#2e7dd1"/>
-  <text x="1063" y="355" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#1d303b">контакт 1</text>
-  <rect x="1028" y="484" width="24" height="12" rx="3" fill="#111111"/>
-  <text x="1063" y="495" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#1d303b">контакт 2</text>
+  <!-- MAX98357A wires from ESP32 (lanes) -->
+  <path d="M934 210 H988 V608 H1085 V1015" fill="none" stroke="#d64545" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M977 366 V596 H1125 V1015" fill="none" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M934 418 H966 V584 H1165 V1015" fill="none" stroke="#2e7dd1" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M934 470 H955 V572 H1205 V1015" fill="none" stroke="#e08a1e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M934 522 H944 V560 H1245 V1015" fill="none" stroke="#7b3fb5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
 
-  <!-- tactile button graphic -->
-  <rect x="1150" y="365" width="120" height="105" rx="16" fill="#d7e3e9" stroke="#5b7687" stroke-width="3"/>
-  <circle cx="1210" cy="417" r="30" fill="#2e7dd1" stroke="#1a4f8f" stroke-width="3"/>
-  <text x="1210" y="424" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#ffffff">PTT</text>
-  <path d="M1052 350 L1090 350 L1090 385 L1150 385" fill="none" stroke="#2e7dd1" stroke-width="4" stroke-linecap="round"/>
-  <path d="M1052 490 L1090 490 L1090 455 L1150 455" fill="none" stroke="#111111" stroke-width="4" stroke-linecap="round"/>
+  <!-- PTT wires with white halo over crossings -->
+  <path d="M934 314 H1034" fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
+  <path d="M934 366 H1034" fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
+  <path d="M934 314 H1034" fill="none" stroke="#2e7dd1" stroke-width="4" stroke-linecap="round"/>
+  <path d="M934 366 H1034" fill="none" stroke="#111111" stroke-width="4" stroke-linecap="round"/>
+  <path d="M977 366 V388" fill="none" stroke="#111111" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="977" cy="366" r="5" fill="#111111"/>
 
-  <!-- button wires -->
-  <path d="M900 360 C970 360 970 350 1028 350" fill="none" stroke="#2e7dd1" stroke-width="4" stroke-linecap="round"/>
-  <text x="964" y="332" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#1d5fa8">GPIO27 → GND при нажатии</text>
-  <path d="M900 520 C970 520 970 490 1028 490" fill="none" stroke="#111111" stroke-width="4" stroke-linecap="round"/>
-  <text x="964" y="542" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#111111">GND</text>
+  <!-- GPIO32 wire to TX LED -->
+  <path d="M934 630 H1010 V830 H938" fill="none" stroke="#d64545" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
 
   <!-- two-color LED module -->
-  <rect x="330" y="684" width="740" height="176" rx="18" fill="#eef4f7" stroke="#7b96a6" stroke-width="2"/>
-  <text x="700" y="716" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="700" fill="#1d303b">Двухцветный светодиод (общий катод)</text>
-  <text x="342" y="808" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#1d6e5a">RX — зелёный (приём)</text>
-  <text x="1058" y="808" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#9b2c2c">TX — красный (передача)</text>
+  <rect x="370" y="740" width="620" height="190" rx="18" fill="#eef4f7" stroke="#7b96a6" stroke-width="2"/>
+  <text x="680" y="772" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="700" fill="#1d303b">Двухцветный светодиод (общий катод)</text>
+  <text x="384" y="912" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#1d6e5a">RX — зелёный (приём)</text>
+  <text x="980" y="912" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#9b2c2c">TX — красный (передача)</text>
 
-  <!-- LED wires and resistors -->
-  <path d="M486 610 H300 V766 H376" fill="none" stroke="#2e9d5b" stroke-width="4" stroke-linecap="round"/>
-  <rect x="376" y="752" width="58" height="28" rx="6" fill="#fff7e6" stroke="#d9a441" stroke-width="2"/>
-  <text x="405" y="746" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#8a5a08">R1 220–330Ω</text>
-  <path d="M434 766 H650" fill="none" stroke="#2e9d5b" stroke-width="4" stroke-linecap="round"/>
+  <path d="M506 580 H340 V830 H400" fill="none" stroke="#2e9d5b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="400" y="816" width="58" height="28" rx="6" fill="#fff7e6" stroke="#d9a441" stroke-width="2"/>
+  <text x="429" y="808" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#8a5a08">R1 220–330Ω</text>
+  <path d="M458 830 H620" fill="none" stroke="#2e9d5b" stroke-width="4" stroke-linecap="round"/>
 
-  <path d="M886 610 H1100 V766 H1024" fill="none" stroke="#d64545" stroke-width="4" stroke-linecap="round"/>
-  <rect x="966" y="752" width="58" height="28" rx="6" fill="#fff7e6" stroke="#d9a441" stroke-width="2"/>
-  <text x="995" y="746" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#8a5a08">R2 220–330Ω</text>
-  <path d="M966 766 H750" fill="none" stroke="#d64545" stroke-width="4" stroke-linecap="round"/>
+  <rect x="620" y="795" width="100" height="70" rx="14" fill="#ffffff" stroke="#557182" stroke-width="2"/>
+  <circle cx="648" cy="830" r="17" fill="#2e9d5b" stroke="#1d6e40" stroke-width="2"/>
+  <circle cx="692" cy="830" r="17" fill="#d64545" stroke="#9b2c2c" stroke-width="2"/>
+  <text x="648" y="834" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="700" fill="#ffffff">RX</text>
+  <text x="692" y="834" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="700" fill="#ffffff">TX</text>
+  <path d="M670 865 V881" fill="none" stroke="#111111" stroke-width="4" stroke-linecap="round"/>
+  <line x1="654" y1="881" x2="686" y2="881" stroke="#111111" stroke-width="4" stroke-linecap="round"/>
+  <line x1="660" y1="888" x2="680" y2="888" stroke="#111111" stroke-width="4" stroke-linecap="round"/>
+  <line x1="666" y1="895" x2="674" y2="895" stroke="#111111" stroke-width="4" stroke-linecap="round"/>
+  <text x="690" y="912" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#111111">общий катод → GND</text>
 
-  <!-- LED body -->
-  <rect x="650" y="732" width="100" height="70" rx="14" fill="#ffffff" stroke="#557182" stroke-width="2"/>
-  <circle cx="678" cy="766" r="17" fill="#2e9d5b" stroke="#1d6e40" stroke-width="2"/>
-  <circle cx="722" cy="766" r="17" fill="#d64545" stroke="#9b2c2c" stroke-width="2"/>
-  <text x="678" y="770" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="700" fill="#ffffff">RX</text>
-  <text x="722" y="770" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="700" fill="#ffffff">TX</text>
-  <path d="M700 802 V818" fill="none" stroke="#111111" stroke-width="4" stroke-linecap="round"/>
-  <line x1="684" y1="818" x2="716" y2="818" stroke="#111111" stroke-width="4" stroke-linecap="round"/>
-  <line x1="690" y1="825" x2="710" y2="825" stroke="#111111" stroke-width="4" stroke-linecap="round"/>
-  <line x1="696" y1="832" x2="704" y2="832" stroke="#111111" stroke-width="4" stroke-linecap="round"/>
-  <text x="724" y="838" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#111111">общий катод → GND</text>
+  <path d="M720 830 H880" fill="none" stroke="#d64545" stroke-width="4" stroke-linecap="round"/>
+  <rect x="880" y="816" width="58" height="28" rx="6" fill="#fff7e6" stroke="#d9a441" stroke-width="2"/>
+  <text x="909" y="808" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#8a5a08">R2 220–330Ω</text>
+
+  <!-- amplifier and speaker -->
+  <rect x="55" y="960" width="1290" height="335" rx="18" fill="#eaf5f1" stroke="#66a99a" stroke-width="2"/>
+  <text x="78" y="992" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" fill="#1d6e5a">Усилитель MAX98357A и динамик 4–8 Ом</text>
+
+  <!-- speaker -->
+  <rect x="85" y="1015" width="525" height="260" rx="14" fill="#eef4f7" stroke="#7b96a6" stroke-width="2"/>
+  <text x="347" y="1047" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="700" fill="#1d303b">Динамик 4–8 Ом</text>
+  <rect x="272" y="1110" width="48" height="90" rx="8" fill="#cfdfe7" stroke="#557182" stroke-width="3"/>
+  <polygon points="320,1115 390,1075 390,1235 320,1195" fill="#cfdfe7" stroke="#557182" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M412 1118 Q442 1155 412 1192" fill="none" stroke="#557182" stroke-width="3" stroke-linecap="round"/>
+  <path d="M428 1100 Q470 1155 428 1210" fill="none" stroke="#557182" stroke-width="3" stroke-linecap="round"/>
+  <text x="347" y="1252" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#536b7a">4–8 Ом · 3 Вт</text>
+  <rect x="596" y="1074" width="14" height="12" rx="3" fill="#d64545"/>
+  <text x="588" y="1086" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="700" fill="#d64545">+</text>
+  <rect x="596" y="1154" width="14" height="12" rx="3" fill="#111111"/>
+  <text x="588" y="1166" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="700" fill="#111111">−</text>
+
+  <!-- speaker wires -->
+  <path d="M610 1080 H690" fill="none" stroke="#d64545" stroke-width="4" stroke-linecap="round"/>
+  <text x="650" y="1072" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#d64545">+</text>
+  <path d="M610 1160 H690" fill="none" stroke="#111111" stroke-width="4" stroke-linecap="round"/>
+  <text x="650" y="1152" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#111111">−</text>
+
+  <!-- MAX98357A module -->
+  <rect x="690" y="1015" width="620" height="260" rx="14" fill="#f4f9fb" stroke="#7b96a6" stroke-width="2"/>
+  <text x="730" y="1048" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" fill="#1d303b">MAX98357A</text>
+  <text x="730" y="1070" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#536b7a">I2S-усилитель 3 Вт · питание 5 В</text>
+
+  <!-- MAX98357A top pins (inputs from ESP32) -->
+  <circle cx="1085" cy="1015" r="5" fill="#d64545"/>
+  <text x="1085" y="1042" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#9b2c2c">VIN</text>
+  <circle cx="1125" cy="1015" r="5" fill="#111111"/>
+  <text x="1125" y="1042" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#111111">GND</text>
+  <circle cx="1165" cy="1015" r="5" fill="#2e7dd1"/>
+  <text x="1165" y="1042" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#1d5fa8">BCLK</text>
+  <circle cx="1205" cy="1015" r="5" fill="#e08a1e"/>
+  <text x="1205" y="1042" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#a45f08">LRC</text>
+  <circle cx="1245" cy="1015" r="5" fill="#7b3fb5"/>
+  <text x="1245" y="1042" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#5b2d8a">DIN</text>
+
+  <!-- MAX98357A left pins (speaker output) -->
+  <circle cx="690" cy="1080" r="5" fill="#d64545"/>
+  <text x="706" y="1086" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#d64545">+</text>
+  <circle cx="690" cy="1160" r="5" fill="#111111"/>
+  <text x="706" y="1166" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#111111">−</text>
+
+  <!-- MAX98357A connection list -->
+  <text x="730" y="1100" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#9b2c2c">VIN (5V)  ←  5 В (VIN) ESP32</text>
+  <text x="730" y="1124" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#111111">GND  ←  GND ESP32</text>
+  <text x="730" y="1148" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#1d5fa8">BCLK  ←  GPIO26</text>
+  <text x="730" y="1172" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#a45f08">LRC (WS)  ←  GPIO25</text>
+  <text x="730" y="1196" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#5b2d8a">DIN  ←  GPIO33</text>
+  <text x="730" y="1222" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#1d303b">+ / −  →  динамик 4–8 Ом</text>
 
   <!-- notes left -->
-  <rect x="55" y="890" width="630" height="176" rx="14" fill="#fff7e6" stroke="#e0b25c" stroke-width="2"/>
-  <text x="78" y="920" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="700" fill="#8a5a08">Важно</text>
-  <text x="78" y="949" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#4f3b14">• GPIO34 — только вход АЦП ESP32; допустимый сигнал 0…3,1 В.</text>
-  <text x="78" y="974" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#4f3b14">• Не подавайте 5 В на GPIO34 и OUT модуля — плата выйдет из строя.</text>
-  <text x="78" y="999" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#4f3b14">• Нужен аналоговый модуль с усилителем (MAX9814, MAX4466 и аналоги).</text>
-  <text x="78" y="1024" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#4f3b14">• Цифровые I2S-микрофоны (INMP441, SPH0645) не подходят.</text>
+  <rect x="55" y="1320" width="635" height="182" rx="14" fill="#fff7e6" stroke="#e0b25c" stroke-width="2"/>
+  <text x="78" y="1350" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="700" fill="#8a5a08">Важно</text>
+  <text x="78" y="1379" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#4f3b14">• GPIO34 — только вход АЦП ESP32; допустимый сигнал 0…3,1 В.</text>
+  <text x="78" y="1404" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#4f3b14">• Не подавайте 5 В на GPIO34 и OUT модуля — плата выйдет из строя.</text>
+  <text x="78" y="1429" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#4f3b14">• Нужен аналоговый модуль с усилителем (MAX9814, MAX4466 и аналоги).</text>
+  <text x="78" y="1454" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#4f3b14">• Цифровые I2S-микрофоны (INMP441, SPH0645) не подходят.</text>
 
   <!-- notes right -->
-  <rect x="715" y="890" width="630" height="176" rx="14" fill="#eaf5f1" stroke="#66a99a" stroke-width="2"/>
-  <text x="738" y="920" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="700" fill="#1d6e5a">Кнопка PTT и светодиод</text>
-  <text x="738" y="949" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#17453a">• GPIO27 → кнопка → GND; нажатие замыкает вход на землю (LOW).</text>
-  <text x="738" y="974" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#17453a">• В прошивке включена внутренняя подтяжка INPUT_PULLUP.</text>
-  <text x="738" y="999" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#17453a">• Светодиод: общий катод → GND; GPIO4 (зелёный) и GPIO32 (красный) — через R1/R2.</text>
-  <text x="738" y="1024" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#17453a">• Зелёный — приём (RX), красный — передача (PTT или тест 1k), в ожидании оба погашены.</text>
+  <rect x="710" y="1320" width="635" height="182" rx="14" fill="#eaf5f1" stroke="#66a99a" stroke-width="2"/>
+  <text x="733" y="1350" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="700" fill="#1d6e5a">Кнопка PTT, светодиод и усилитель</text>
+  <text x="733" y="1378" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#17453a">• GPIO27 → кнопка → GND; в прошивке INPUT_PULLUP.</text>
+  <text x="733" y="1403" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#17453a">• LED: общий катод → GND; GPIO4 (зелёный) и GPIO32 (красный) через R1/R2.</text>
+  <text x="733" y="1428" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#17453a">• Зелёный — приём (RX), красный — передача (PTT/1k), в ожидании оба погашены.</text>
+  <text x="733" y="1453" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#17453a">• MAX98357A: VIN ← 5 В (VIN), GND, GPIO26→BCLK, GPIO25→LRC, GPIO33→DIN.</text>
+  <text x="733" y="1478" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#17453a">• Динамик 4–8 Ом — к + и − усилителя; GPIO2 — синий LED Wi-Fi.</text>
 
-  <text x="700" y="1110" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#667986">PMR ESP32 RADIO · V4.7.4 · микрофон — GPIO34, кнопка PTT — GPIO27, LED RX — GPIO4, LED TX — GPIO32, общий GND</text>
+  <text x="700" y="1534" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#667986">PMR ESP32 RADIO · V4.7.4 · микрофон — GPIO34, PTT — GPIO27, LED RX — GPIO4, LED TX — GPIO32, MAX98357A — GPIO26/25/33, динамик 4–8 Ом</text>
 </svg>
