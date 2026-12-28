@@ -6,7 +6,7 @@
 //              Выбор активной ячейки кнопками M1..M5
 //              Запись своих параметров в каждую ячейку
 //              5 серверных ячеек S1..S5 (IP + порты), выбор и запись своего
-//              3 сети Wi-Fi (MyWiFi, MyWiFi-2, MyWiFi-3)
+//              3 сети Wi-Fi (MyWiFi, MyWiFi2, MyWiFi3)
 //              Автоподключение к первой найденной сети из списка
 //              Режим 2M: перебор групп 144000..146000 с шагом 25
 //              Режим: только приём
@@ -32,10 +32,10 @@
 //      в карточке статуса показывается «● ПЕРЕДАЧА», фон экрана и рамка
 //      карточки окрашиваются в красный (класс body.tx), индикатор TX горит.
 //      После окончания теста (tone=false) экран возвращается в обычный вид.
-//   2. Разрешена группа 145000 (MyMailIndex сервера example.com) во всех
+//   2. Разрешена группа 0145000 (MyMailIndex сервера example.com) во всех
 //      проверках групп: normalizeGroup(), loadSettings(), handleCellSet(),
 //      handleCellSave(), applyGroup() не сбрасывают и не ограничивают её
-//      (в том числе в режиме 2M); поле «Группа» принимает 145000.
+//      (в том числе в режиме 2M); поле «Группа» принимает 0145000.
 // ИЗМЕНЕНИЯ V4.6.8:
 //   1. При выключенном режиме 2M кнопки − / + переключают канал активной
 //      ячейки по кругу: R (0) -> 1 -> 2 -> ... -> 8 -> R (0). Канал
@@ -46,7 +46,7 @@
 // ИЗМЕНЕНИЯ V4.6.7:
 //   1. Исправлен сброс ячеек M1..M5 после выхода из 2M: isBackupValid()
 //      больше не требует группы 144000..146000 с шагом 25 — допускается
-//      любой рабочий индекс 0..999999 (например 145000 для example.com)
+//      любой рабочий индекс 0..999999 (например 0145000 для example.com)
 //      и канал R = 0. При отсутствии/повреждении резерва restoreCellsFromBackup()
 //      не переписывает ячейки на 145000, а оставляет текущие данные.
 //   2. Регулятор громкости (колесо): изменение от начальной точки захвата
@@ -283,8 +283,8 @@ struct WiFiNetwork {
 
 WiFiNetwork wifiNetworks[MAX_WIFI_NETWORKS] = {
     {"MyWiFi", "your-password", true, 10, 0},
-    {"MyWiFi-2", "your-password", true, 5, 0},
-    {"MyWiFi-3", "your-password", true, 5, 0}
+    {"MyWiFi2", "your-password", true, 5, 0},
+    {"MyWiFi3", "your-password", true, 5, 0}
 };
 
 // ============================================================================
@@ -417,6 +417,7 @@ volatile int jitterHistoryIndex = 0;
 #define EEPROM_ADDR_CELLMOVE 1992
 #define EEPROM_ADDR_CELLS_BAK 2000
 #define EEPROM_ADDR_AUTH 2400
+#define EEPROM_ADDR_REG 2560
 #define EEPROM_2M_MARK 0xA5
 
 struct AuthCreds {
@@ -425,6 +426,16 @@ struct AuthCreds {
     char host[64];
 };
 AuthCreds authCreds;
+
+// V4.7.2: заявка на самостоятельную регистрацию на сервере PMR Radio+.
+struct RegRequest {
+    char name[64];
+    char email[97];
+    char city[49];
+    char callsign[21];
+    char code[17];
+};
+RegRequest regReq;
 
 #define EQ_MIGRATION_MARK 0xA5
 #define PORT_MIGRATION_MARK 0xA5
@@ -541,7 +552,7 @@ bool otaInProgress = false;
 #define SCAN_GROUP_MIN   144000
 #define SCAN_GROUP_MAX   146000
 #define SCAN_GROUP_STEP  25
-#define GROUP_ALT     145000   // V4.6.9: разрешённая группа 145000 (example.com)
+#define GROUP_ALT     145000   // V4.6.9: разрешённая группа 0145000 (example.com)
 #define GROUP2M_DEFAULT  145000
 
 #define SCAN_SETTLE_MS   1300UL    // ожидание регистрации и первого пакета
@@ -1539,7 +1550,7 @@ const char* serverAddress() {
 }
 
 // V4.6.7: проверка резерва обычных ячеек M1..M5 (для выхода из 2M).
-// Резерв может содержать ЛЮБЫЕ рабочие группы (в т.ч. 145000 для сервера
+// Резерв может содержать ЛЮБЫЕ рабочие группы (в т.ч. 0145000 для сервера
 // example.com) и канал R = 0, поэтому проверяются только общие
 // признаки корректности: канал 0..8, адрес сервера, порты, индекс 0..999999.
 bool isBackupValid() {
@@ -1570,7 +1581,7 @@ int group2mMax(int cell) {
 
 // Приведение группы к шагу 25 кГц внутри общего диапазона 144000..146000.
 int normalizeGroup(int g) {
-    if (g == GROUP_ALT) return GROUP_ALT;   // V4.6.9: группа 145000 разрешена
+    if (g == GROUP_ALT) return GROUP_ALT;   // V4.6.9: группа 0145000 разрешена
     if (g < SCAN_GROUP_MIN) return SCAN_GROUP_MIN;
     if (g > SCAN_GROUP_MAX) return SCAN_GROUP_MAX;
     int k = (g - SCAN_GROUP_MIN + SCAN_GROUP_STEP / 2) / SCAN_GROUP_STEP;
@@ -1642,6 +1653,7 @@ void saveSettings() {
     EEPROM.put(EEPROM_ADDR_CELLMOVE, cellMove);
 
     EEPROM.put(EEPROM_ADDR_AUTH, authCreds);
+    EEPROM.put(EEPROM_ADDR_REG, regReq);
 
     EEPROM.commit();
 }
@@ -1649,6 +1661,7 @@ void saveSettings() {
 void loadSettings() {
     ensureEEPROM();
     memset(&authCreds, 0, sizeof(authCreds));
+    memset(&regReq, 0, sizeof(regReq));
     uint16_t magic = 0;
     EEPROM.get(EEPROM_ADDR_MAGIC, magic);
 
@@ -1701,6 +1714,29 @@ void loadSettings() {
             if (c < 0x20 || c == 0x7F || c == 0xFF) { authOk = false; break; }
         }
         if (!authOk) memset(&authCreds, 0, sizeof(authCreds));
+
+        EEPROM.get(EEPROM_ADDR_REG, regReq);
+        regReq.name[63] = '\0';
+        regReq.email[96] = '\0';
+        regReq.city[48] = '\0';
+        regReq.callsign[20] = '\0';
+        regReq.code[16] = '\0';
+        bool regOk = strlen(regReq.name) <= 60 && strlen(regReq.email) <= 95 &&
+                     strlen(regReq.city) <= 48 && strlen(regReq.callsign) <= 19 &&
+                     strlen(regReq.code) <= 16;
+        for (int i = 0; regOk && regReq.email[i]; i++) {
+            unsigned char c = (unsigned char)regReq.email[i];
+            if (c < 0x20 || c > 0x7E) regOk = false;
+        }
+        for (int i = 0; regOk && regReq.callsign[i]; i++) {
+            unsigned char c = (unsigned char)regReq.callsign[i];
+            if (c < 0x20 || c > 0x7E) regOk = false;
+        }
+        for (int i = 0; regOk && regReq.code[i]; i++) {
+            unsigned char c = (unsigned char)regReq.code[i];
+            if (c < 0x20 || c > 0x7E) regOk = false;
+        }
+        if (!regOk) memset(&regReq, 0, sizeof(regReq));
 
         uint8_t flag2m = 0;
         EEPROM.get(EEPROM_ADDR_2MFLAG, flag2m);
@@ -1896,7 +1932,7 @@ void updateChannelParams() {
 
 // V4.6.1: применение группы (частоты) к активной ячейке.
 void applyGroup(int idx) {
-    // V4.6.9: группа 145000 принимается без ограничения диапазоном 2M.
+    // V4.6.9: группа 0145000 принимается без ограничения диапазоном 2M.
     if (idx != GROUP_ALT) {
         idx = normalizeGroup(idx);
         if (mode2m) {
@@ -2519,7 +2555,7 @@ void handleCellSave() {
     if (pd < 1 || pd > 65535) pd = cells[pos].port_prd;
 
     if (mode2m) {
-        // V4.6.9: группа 145000 разрешена в режиме 2M без ограничения диапазоном.
+        // V4.6.9: группа 0145000 разрешена в режиме 2M без ограничения диапазоном.
         if (idx != GROUP_ALT) {
             int base = group2mBase(pos);
             int mx = group2mMax(pos);
@@ -2911,6 +2947,12 @@ void handleStatus() {
     json += "\"authSaved\":" + String(strlen(authCreds.login) > 0 ? "true" : "false") + ",";
     json += "\"authHasPass\":" + String(strlen(authCreds.password) > 0 ? "true" : "false") + ",";
     json += "\"authHost\":\"" + jsonEsc(authCreds.host) + "\",";
+    json += "\"regName\":\"" + jsonEsc(regReq.name) + "\",";
+    json += "\"regEmail\":\"" + jsonEsc(regReq.email) + "\",";
+    json += "\"regCity\":\"" + jsonEsc(regReq.city) + "\",";
+    json += "\"regCallsign\":\"" + jsonEsc(regReq.callsign) + "\",";
+    json += "\"regCodeSet\":" + String(strlen(regReq.code) > 0 ? "true" : "false") + ",";
+    json += "\"regSaved\":" + String(strlen(regReq.name) > 0 && strlen(regReq.email) > 0 ? "true" : "false") + ",";
     json += "\"cells\":[";
     for (int i = 0; i < MAX_CELLS; i++) {
         if (i > 0) json += ",";
@@ -2958,6 +3000,41 @@ void handleAuthSave() {
     strncpy(authCreds.host, activeIP, 63);
     saveSettings();
     Serial.println("AUTH: credentials saved");
+    server.send(200, "text/plain", "OK");
+}
+
+void handleRegisterSave() {
+    if (!server.hasArg("plain")) { server.send(400, "text/plain", "NO_DATA"); return; }
+    DynamicJsonDocument doc(768);
+    DeserializationError err = deserializeJson(doc, server.arg("plain"));
+    if (err) { server.send(400, "text/plain", "BAD_JSON"); return; }
+    String name = doc["name"] | "";
+    String email = doc["email"] | "";
+    String city = doc["city"] | "";
+    String callsign = doc["callsign"] | "";
+    String code = doc["code"] | "";
+    name.trim(); email.trim(); city.trim(); callsign.trim(); code.trim();
+    if (name.length() == 0 || name.length() > 60) { server.send(400, "text/plain", "BAD_NAME"); return; }
+    if (email.length() == 0 || email.length() > 95) { server.send(400, "text/plain", "BAD_EMAIL"); return; }
+    int at = email.indexOf('@');
+    int dot = email.indexOf('.', at + 1);
+    if (at < 1 || dot < 0 || dot <= at || dot >= (int)email.length() - 1) { server.send(400, "text/plain", "BAD_EMAIL"); return; }
+    if (city.length() > 48) { server.send(400, "text/plain", "BAD_CITY"); return; }
+    if (callsign.length() == 0 || callsign.length() > 19) { server.send(400, "text/plain", "BAD_CALLSIGN"); return; }
+    if (code.length() == 0 || code.length() > 16) { server.send(400, "text/plain", "BAD_CODE"); return; }
+    bool asciiOk = true;
+    for (int i = 0; i < email.length(); i++) { if (email.charAt(i) < 0x20 || email.charAt(i) > 0x7E) { asciiOk = false; break; } }
+    for (int i = 0; asciiOk && i < callsign.length(); i++) { char c = callsign.charAt(i); if (c < 0x20 || c > 0x7E) { asciiOk = false; break; } }
+    for (int i = 0; asciiOk && i < code.length(); i++) { char c = code.charAt(i); if (c < 0x20 || c > 0x7E) { asciiOk = false; break; } }
+    if (!asciiOk) { server.send(400, "text/plain", "BAD_CHARS"); return; }
+    memset(&regReq, 0, sizeof(regReq));
+    strncpy(regReq.name, name.c_str(), 63);
+    strncpy(regReq.email, email.c_str(), 96);
+    strncpy(regReq.city, city.c_str(), 48);
+    strncpy(regReq.callsign, callsign.c_str(), 20);
+    strncpy(regReq.code, code.c_str(), 16);
+    saveSettings();
+    Serial.println("REG: request saved locally (server registration not implemented on this firmware)");
     server.send(200, "text/plain", "OK");
 }
 
@@ -3420,7 +3497,8 @@ body.light .whoBtn.primary{background:#177f6c;border-color:#1fa48c;color:#eafff9
 </div>
 <aside id="drawer" class="drawer">
 <div class="drawerhead"><b>НАСТРОЙКИ</b><button class="closebtn" onclick="toggleSettings()">&#215;</button></div>
-<div class="sect" id="authSect"><div class="stitle">ВХОД НА СЕРВЕР</div><div style="font-size:10px;color:#8fa19f;margin-bottom:6px;line-height:1.35">Логин и пароль выдаёт администратор PMR Radio+ (krik@bee-network.ru). Для нового сервера адрес по умолчанию: pmr-1.bee-network.ru.</div><input id="authLogin" type="text" maxlength="32" placeholder="Логин" autocomplete="off"><input id="authPassword" type="password" maxlength="64" placeholder="Пароль" autocomplete="off"><div class="srow"><span>Данные входа</span><span id="authStatus">не введены</span></div><button class="green" type="button" onclick="saveAuth()">Сохранить и выйти</button><div style="font-size:10px;color:#7f918e;margin-top:6px;line-height:1.35">Логин и пароль сохраняются на устройстве; защищённый вход PMR 1.100+ в этой версии пока не выполняется.</div></div>
+<div class="sect" id="authSect"><div class="stitle">ВХОД НА СЕРВЕР</div><div style="font-size:10px;color:#8fa19f;margin-bottom:6px;line-height:1.35">Логин и пароль выдаёт администратор PMR Radio+ (krik@bee-network.ru). Для нового сервера адрес по умолчанию: pmr-1.bee-network.ru (резервный pmr-2.bee-network.ru). В предыдущих материалах встречается example.com.</div><input id="authLogin" type="text" maxlength="32" placeholder="Логин" autocomplete="off"><input id="authPassword" type="password" maxlength="64" placeholder="Пароль" autocomplete="off"><div class="srow"><span>Данные входа</span><span id="authStatus">не введены</span></div><button class="green" type="button" onclick="saveAuth()">Сохранить и выйти</button><div style="font-size:10px;color:#7f918e;margin-top:6px;line-height:1.35">Логин и пароль сохраняются на устройстве; защищённый вход PMR 1.100+ в этой версии пока не выполняется.</div></div>
+<div class="sect" id="regSect"><div class="stitle">РЕГИСТРАЦИЯ</div><div style="font-size:10px;color:#8fa19f;margin-bottom:6px;line-height:1.35">Самостоятельная регистрация на сервере PMR Radio+ (сервер 1.115.0 и новее). Введите имя, e-mail, город и позывной, затем введите код из письма. После решения администратора логин и пароль придут на почту.</div><input id="regName" type="text" maxlength="60" placeholder="Имя или ФИО" autocomplete="off"><input id="regEmail" type="email" maxlength="95" placeholder="Адрес электронной почты" autocomplete="off"><input id="regCity" type="text" maxlength="48" placeholder="Город" autocomplete="off"><input id="regCallsign" type="text" maxlength="19" placeholder="Позывной" autocomplete="off"><input id="regCode" type="text" maxlength="16" placeholder="Код из письма" autocomplete="off"><div class="srow"><span>Заявка</span><span id="regStatus">не сохранена</span></div><button class="green" type="button" onclick="saveReg()">Сохранить заявку</button><div style="font-size:10px;color:#7f918e;margin-top:6px;line-height:1.35">Заявка сохраняется на устройстве. Отправка её на сервер в этой версии прошивки не выполняется: регистрация на сервере выполняется в приложении PMR Radio+ (1.115.0 и новее) либо по инструкции администратора. Логин и пароль приходят на почту после решения администратора.</div></div>
 <div class="sect"><div class="stitle">ОФОРМЛЕНИЕ</div><button class="wide" id="themeBtn" onclick="toggleTheme()">Тема: тёмная</button></div>
   <div class="sect"><div class="srow"><span>ГРОМКОСТЬ</span><span id="volVal2">50 %</span></div><input id="volSlider" type="range" min="0" max="100" value="50" oninput="setVolume(this.value)" onchange="saveVolume()"></div>
   <div class="sect"><div class="stitle">УСИЛЕНИЕ</div>
@@ -3432,7 +3510,7 @@ body.light .whoBtn.primary{background:#177f6c;border-color:#1fa48c;color:#eafff9
   <div class="sect"><div class="stitle">ЗАПИСЬ ЯЧЕЙКИ <span id="editCellLabel">M1</span></div>
     <div class="minibtnrow" id="editCellBtns"></div>
     <input id="eCellIp" placeholder="IP или домен">
-    <input id="eCellIndex" type="number" placeholder="Группа (145000 или 145000)">
+    <input id="eCellIndex" type="number" placeholder="Группа (145000 или 0145000)">
     <input id="eCellCh" type="number" min="0" max="8" placeholder="Канал 0–8 (0 = R)">
     <div class="two"><input id="eCellPrm" type="number" placeholder="Порт 26010"><input id="eCellPrd" type="number" placeholder="Порт 15000"></div>
     <button class="green" onclick="saveCell()">Записать в ячейку</button></div>
@@ -3454,7 +3532,7 @@ body.light .whoBtn.primary{background:#177f6c;border-color:#1fa48c;color:#eafff9
   </div>
 </div>
 <script>
-let S=null, editCell=0, editSrv=0, pttLatch=false, knobDrag=false, knobStartY=0, knobStartVol=50, knobLastSend=0, volHoldUntil=0, volLocal=50, authLoaded=false;
+let S=null, editCell=0, editSrv=0, pttLatch=false, knobDrag=false, knobStartY=0, knobStartVol=50, knobLastSend=0, volHoldUntil=0, volLocal=50, authLoaded=false, regLoaded=false;
 const EQN=['NORMAL','BASS','TREBLE','VOCAL','LOUD'];
 const $=function(id){return document.getElementById(id);};
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},1800);}
@@ -3541,6 +3619,18 @@ function saveAuth(){
     updateStatus();
   }).catch(function(){toast('Нет связи с устройством');});
 }
+function saveReg(){
+  const n=$('regName').value.trim(), e=$('regEmail').value.trim(), c=$('regCity').value.trim(), cs=$('regCallsign').value.trim(), k=$('regCode').value.trim();
+  if(!n){toast('Введите имя');return;}
+  if(!e){toast('Введите e-mail');return;}
+  if(!cs){toast('Введите позывной');return;}
+  if(!k){toast('Введите код из письма');return;}
+  fetch('/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,email:e,city:c,callsign:cs,code:k})}).then(function(r){return r.text();}).then(function(t){
+    if(t==='OK')toast('Заявка сохранена на устройстве');
+    else toast('Ошибка: '+t);
+    updateStatus();
+  }).catch(function(){toast('Нет связи с устройством');});
+}
 function pttDown(e){if(pttLatch)return;fetchT('/ptt?state=1').then(function(){updateStatus();});}
 function pttUp(e){if(pttLatch)return;fetchT('/ptt?state=0').then(function(){updateStatus();});}
 function pttDbl(){pttLatch=!pttLatch;fetchT('/ptt?state='+(pttLatch?1:0)).then(function(){toast(pttLatch?'PTT зафиксирован':'PTT отпущен');updateStatus();});}
@@ -3603,6 +3693,8 @@ function updateStatus(){fetch('/status',{cache:'no-store'}).then(function(r){ret
   $('wifiInfo').textContent=(d.wifiConnected?'Wi-Fi: '+d.ssid+' ('+d.rssi+' dBm)':'Wi-Fi отключён')+' · IP: '+d.ip;
   if(!authLoaded){$('authLogin').value=d.authLogin||'';authLoaded=true;}
   const ast=$('authStatus');if(ast)ast.textContent=d.authSaved?'сохранены':'не введены';
+  if(!regLoaded){$('regName').value=d.regName||'';$('regEmail').value=d.regEmail||'';$('regCity').value=d.regCity||'';$('regCallsign').value=d.regCallsign||'';regLoaded=true;}
+  const rst=$('regStatus');if(rst)rst.textContent=d.regSaved?'сохранена':'не сохранена';
 }).catch(function(){});}
 updateStatus();
 setInterval(updateStatus,500);
@@ -3635,6 +3727,7 @@ void setupWebServer() {
     server.on("/status", HTTP_GET, handleStatus);
     server.on("/who", HTTP_GET, handleWho);
     server.on("/auth", HTTP_POST, handleAuthSave);
+    server.on("/register", HTTP_POST, handleRegisterSave);
     server.on("/control", HTTP_GET, handleControl);
     server.on("/cell_set", HTTP_GET, handleCellSet);
     server.on("/cell", HTTP_POST, handleCellSave);
