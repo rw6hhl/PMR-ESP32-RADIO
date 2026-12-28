@@ -441,6 +441,10 @@ AuthCreds authCreds;
 // Синий светодиод индикации Wi-Fi (встроенный на GPIO2, активный LOW).
 #define LED_WIFI_PIN 2
 
+// Физическая кнопка PTT: GPIO27 → кнопка → GND, внутренняя подтяжка INPUT_PULLUP.
+#define PTT_BUTTON_PIN 27
+#define PTT_BUTTON_DEBOUNCE_MS 35
+
 // ============================================================================
 // ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ
 // ============================================================================
@@ -484,6 +488,11 @@ unsigned long toneLastSent = 0;
 // V4.6.0: передача с микрофона и цифровые коэффициенты усиления.
 // 0 — без усиления (×1), иное значение — множитель (2.0 = ×2).
 volatile bool pttActive = false;
+volatile bool uiPttActive = false;
+volatile bool physPttActive = false;
+bool pttBtnRawLast = false;
+bool pttBtnStable = false;
+unsigned long pttBtnRawAt = 0;
 unsigned long micLastSent = 0;
 float micGain = 0.0f;
 float umzGain = 0.0f;
@@ -563,6 +572,8 @@ void write2MCells();
 void restoreCellsFromBackup();
 void saveSettings();
 void loadSettings();
+void refreshPttActive();
+void updatePhysicalPTT();
 void applyActiveCell();
 void applyActiveServer();
 void updateChannelParams();
@@ -1346,6 +1357,9 @@ void setup() {
     pinMode(LED_WIFI_PIN, OUTPUT);
     digitalWrite(LED_WIFI_PIN, HIGH);
 
+    // Физическая кнопка PTT: замыкает GPIO27 на GND, внутренняя подтяжка.
+    pinMode(PTT_BUTTON_PIN, INPUT_PULLUP);
+
     loadSettings();
 
     applyActiveCell();
@@ -1418,6 +1432,7 @@ void loop() {
     ArduinoOTA.handle();
     checkConnection();
     scanTick();
+    updatePhysicalPTT();
 
     // Индикация Wi-Fi синим LED: подключён — мигает каждые 300 мс; не подключён — погашен.
     unsigned long now = millis();
@@ -2674,21 +2689,44 @@ void handleScanToggle() {
     server.send(200, "text/plain", scanActive ? "ON" : "OFF");
 }
 
+// V4.7.2: общий флаг передачи — веб-PTT или физическая кнопка на GPIO27.
+void refreshPttActive() {
+    bool on = uiPttActive || physPttActive;
+    if (on == pttActive) return;
+    pttActive = on;
+    if (on) {
+        toneTestActive = false;
+        micRingCount = 0;
+        micPrevX = 0.0f;
+        micPrevY = 0.0f;
+        micLastSent = 0;
+        Serial.println("PTT ON");
+    } else {
+        Serial.println("PTT OFF");
+    }
+}
+
+void updatePhysicalPTT() {
+    bool raw = (digitalRead(PTT_BUTTON_PIN) == LOW);
+    unsigned long now = millis();
+    if (raw != pttBtnRawLast) {
+        pttBtnRawLast = raw;
+        pttBtnRawAt = now;
+    }
+    if (raw != pttBtnStable && (now - pttBtnRawAt) >= PTT_BUTTON_DEBOUNCE_MS) {
+        pttBtnStable = raw;
+        physPttActive = raw;
+        Serial.println(raw ? "Physical PTT ON" : "Physical PTT OFF");
+        refreshPttActive();
+    }
+}
+
 // Кнопка PTT (микрофон): /ptt?state=1|0
 void handlePTT() {
     if (server.hasArg("state")) {
         int st = server.arg("state").toInt();
-        pttActive = (st != 0);
-        if (pttActive) {
-            toneTestActive = false;
-            micRingCount = 0;
-            micPrevX = 0.0f;
-            micPrevY = 0.0f;
-            micLastSent = 0;
-            Serial.println("PTT ON");
-        } else {
-            Serial.println("PTT OFF");
-        }
+        uiPttActive = (st != 0);
+        refreshPttActive();
     }
     server.send(200, "text/plain", pttActive ? "ON" : "OFF");
 }
@@ -2712,7 +2750,9 @@ void handlePower() {
     if (serverLinkOn) {
         restartServerLink();
     } else {
-        pttActive = false;
+        uiPttActive = false;
+        physPttActive = false;
+        refreshPttActive();
         toneTestActive = false;
         udp.stop();
         udpLocalPort = 0;

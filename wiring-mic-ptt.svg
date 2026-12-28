@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="920" viewBox="0 0 1400 920">
+  <rect x="0" y="0" width="1400" height="920" fill="#f8fafc"/>
+  <rect x="12" y="12" width="1376" height="896" rx="24" fill="#ffffff" stroke="#dbe5ea" stroke-width="2"/>
+  <text x="700" y="54" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="29" font-weight="700" fill="#17262e">PMR ESP32 RADIO — схема подключения микрофона и кнопки PTT</text>
+  <text x="700" y="84" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="15" fill="#5d6f7c">ESP32 DevKit (30 или 38 выводов) · прошивка V4.7.2</text>
+
+  <!-- ESP32 board -->
+  <rect x="500" y="140" width="400" height="520" rx="26" fill="#1b2730" stroke="#3a4f5e" stroke-width="3"/>
+  <text x="700" y="188" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="700" fill="#ffffff">ESP32 DevKit</text>
+  <text x="700" y="212" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#9fb4c0">ESP32-WROOM-32</text>
+
+  <!-- left pins -->
+  <rect x="486" y="274" width="28" height="12" rx="3" fill="#d64545"/>
+  <text x="528" y="285" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#ffffff">3V3</text>
+  <rect x="486" y="404" width="28" height="12" rx="3" fill="#e08a1e"/>
+  <text x="528" y="415" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#ffffff">GPIO34 (ADC1_CH6)</text>
+  <rect x="486" y="544" width="28" height="12" rx="3" fill="#111111"/>
+  <text x="528" y="555" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#ffffff">GND</text>
+
+  <!-- right pins -->
+  <rect x="886" y="354" width="28" height="12" rx="3" fill="#2e7dd1"/>
+  <text x="872" y="365" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#ffffff">GPIO27 (INPUT_PULLUP)</text>
+  <rect x="886" y="514" width="28" height="12" rx="3" fill="#111111"/>
+  <text x="872" y="525" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#ffffff">GND</text>
+
+  <!-- microphone module -->
+  <rect x="60" y="205" width="300" height="365" rx="18" fill="#eef4f7" stroke="#7b96a6" stroke-width="2"/>
+  <text x="210" y="243" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" fill="#1d303b">Модуль микрофона</text>
+  <text x="210" y="267" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#536b7a">аналоговый, с предусилителем</text>
+  <text x="210" y="290" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#2d6a5e">MAX9814 / MAX4466</text>
+  <!-- mic icon -->
+  <rect x="114" y="318" width="34" height="58" rx="17" fill="#cfdfe7" stroke="#557182" stroke-width="3"/>
+  <path d="M102 350 Q102 392 131 392 Q160 392 160 350" fill="none" stroke="#557182" stroke-width="4" stroke-linecap="round"/>
+  <line x1="131" y1="392" x2="131" y2="416" stroke="#557182" stroke-width="4"/>
+  <line x1="110" y1="416" x2="152" y2="416" stroke="#557182" stroke-width="4" stroke-linecap="round"/>
+  <text x="131" y="455" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#536b7a">OUT — аналоговый</text>
+  <text x="131" y="473" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#536b7a">сигнал</text>
+
+  <!-- mic pins -->
+  <rect x="344" y="324" width="24" height="12" rx="3" fill="#d64545"/>
+  <text x="334" y="335" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d303b">VCC</text>
+  <rect x="344" y="424" width="24" height="12" rx="3" fill="#e08a1e"/>
+  <text x="334" y="435" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d303b">OUT</text>
+  <rect x="344" y="524" width="24" height="12" rx="3" fill="#111111"/>
+  <text x="334" y="535" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#1d303b">GND</text>
+
+  <!-- mic wires -->
+  <path d="M368 330 C418 330 432 280 486 280" fill="none" stroke="#d64545" stroke-width="4" stroke-linecap="round"/>
+  <text x="420" y="302" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#b33232">3,3 В</text>
+  <path d="M368 430 C418 430 432 410 486 410" fill="none" stroke="#e08a1e" stroke-width="4" stroke-linecap="round"/>
+  <text x="420" y="452" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#a45f08">OUT (0…3,1 В)</text>
+  <path d="M368 530 C418 530 432 550 486 550" fill="none" stroke="#111111" stroke-width="4" stroke-linecap="round"/>
+  <text x="420" y="554" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#111111">GND</text>
+
+  <!-- PTT button module -->
+  <rect x="1040" y="235" width="300" height="370" rx="18" fill="#eef4f7" stroke="#7b96a6" stroke-width="2"/>
+  <text x="1190" y="273" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" fill="#1d303b">Кнопка PTT</text>
+  <text x="1190" y="297" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#536b7a">нормально открытая, на замыкание</text>
+
+  <!-- button terminals -->
+  <rect x="1028" y="344" width="24" height="12" rx="3" fill="#2e7dd1"/>
+  <text x="1063" y="355" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#1d303b">контакт 1</text>
+  <rect x="1028" y="484" width="24" height="12" rx="3" fill="#111111"/>
+  <text x="1063" y="495" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#1d303b">контакт 2</text>
+
+  <!-- tactile button graphic -->
+  <rect x="1150" y="365" width="120" height="105" rx="16" fill="#d7e3e9" stroke="#5b7687" stroke-width="3"/>
+  <circle cx="1210" cy="417" r="30" fill="#2e7dd1" stroke="#1a4f8f" stroke-width="3"/>
+  <text x="1210" y="424" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#ffffff">PTT</text>
+  <path d="M1052 350 L1090 350 L1090 385 L1150 385" fill="none" stroke="#2e7dd1" stroke-width="4" stroke-linecap="round"/>
+  <path d="M1052 490 L1090 490 L1090 455 L1150 455" fill="none" stroke="#111111" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- button wires -->
+  <path d="M900 360 C970 360 970 350 1028 350" fill="none" stroke="#2e7dd1" stroke-width="4" stroke-linecap="round"/>
+  <text x="964" y="332" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#1d5fa8">GPIO27 → GND при нажатии</text>
+  <path d="M900 520 C970 520 970 490 1028 490" fill="none" stroke="#111111" stroke-width="4" stroke-linecap="round"/>
+  <text x="964" y="542" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#111111">GND</text>
+
+  <!-- notes left -->
+  <rect x="55" y="682" width="630" height="176" rx="14" fill="#fff7e6" stroke="#e0b25c" stroke-width="2"/>
+  <text x="78" y="712" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="700" fill="#8a5a08">Важно</text>
+  <text x="78" y="741" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#4f3b14">• GPIO34 — только вход АЦП ESP32; допустимый сигнал 0…3,1 В.</text>
+  <text x="78" y="766" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#4f3b14">• Не подавайте 5 В на GPIO34 и OUT модуля — плата выйдет из строя.</text>
+  <text x="78" y="791" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#4f3b14">• Нужен аналоговый модуль с усилителем (MAX9814, MAX4466 и аналоги).</text>
+  <text x="78" y="816" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#4f3b14">• Цифровые I2S-микрофоны (INMP441, SPH0645) не подходят.</text>
+
+  <!-- notes right -->
+  <rect x="715" y="682" width="630" height="176" rx="14" fill="#eaf5f1" stroke="#66a99a" stroke-width="2"/>
+  <text x="738" y="712" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="700" fill="#1d6e5a">Кнопка PTT</text>
+  <text x="738" y="741" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#17453a">• GPIO27 → кнопка → GND; нажатие замыкает вход на землю (LOW).</text>
+  <text x="738" y="766" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#17453a">• В прошивке включена внутренняя подтяжка INPUT_PULLUP.</text>
+  <text x="738" y="791" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#17453a">• Внешние 10 кОм (GPIO27–3V3) и 100 нФ (GPIO27–GND) — по желанию.</text>
+  <text x="738" y="816" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#17453a">• Удерживайте — передача; отпустили — приём. Веб-PTT работает параллельно.</text>
+
+  <text x="700" y="890" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#667986">PMR ESP32 RADIO · V4.7.2 · микрофон — GPIO34, кнопка PTT — GPIO27, общий GND</text>
+</svg>
