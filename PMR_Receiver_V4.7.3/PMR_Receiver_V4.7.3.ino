@@ -1,5 +1,5 @@
 // ============================================================================
-// PMR_Receiver_v4.5.1.ino
+// PMR_Receiver_V4.7.3.ino
 // ============================================================================
 // НАЗНАЧЕНИЕ: Специализированный PMR-приёмник для ESP32
 //              5 ячеек памяти M1..M5 (индекс + канал + IP + порты)
@@ -10,8 +10,19 @@
 //              Автоподключение к первой найденной сети из списка
 //              Режим 2M: перебор групп 144000..146000 с шагом 25
 //              Режим: только приём
-// ВЕРСИЯ: 4.7.2
+// ВЕРСИЯ: 4.7.3
 // ДАТА: 2026-12-28
+// ИЗМЕНЕНИЯ V4.7.3:
+//   1. Мобильная веб-страница: автоматическая подгонка под окно телефона
+//      (100dvh и масштабирование), полноэкранный режим по кнопке и при
+//      первом касании, кнопка «Во весь экран».
+//   2. Раздел «РЕГИСТРАЦИЯ» в «Вход на сервер»: ручная регистрация
+//      администратором — заявка (имя, e-mail, город, позывной, код из письма)
+//      открывается письмом на rw6hhl@mail.ru и сохраняется в EEPROM.
+//   3. Физическая кнопка PTT на GPIO27, микрофон на GPIO34, тест 1k.
+//   4. Окно «КТО В КАНАЛЕ» (cmd=234) и раздел «Вход на сервер».
+//   5. Двухцветный светодиод индикации: зелёный — приём, красный — передача
+//      (GPIO4 — зелёный анод, GPIO32 — красный анод, общий катод — GND).
 // ИЗМЕНЕНИЯ V4.7.2:
 //   1. Возвращён круговой регулятор громкости как в первой версии веб-страницы
 //      (v4.6.0, скриншот): вокруг ручки — круговая шкала из 33 делений,
@@ -264,7 +275,7 @@
 // ВЕРСИЯ
 // ============================================================================
 
-#define VERSION "4.7.2"
+#define VERSION "4.7.3"
 #define VERSION_DATE "2026-12-28"
 
 // ============================================================================
@@ -456,6 +467,11 @@ RegRequest regReq;
 #define PTT_BUTTON_PIN 27
 #define PTT_BUTTON_DEBOUNCE_MS 35
 
+// V4.7.3: двухцветный светодиод индикации (3 вывода, общий катод на GND).
+// Аноды через резисторы 220–330 Ом; активный уровень HIGH.
+#define LED_RX_PIN 4    // зелёный анод — приём (RX)
+#define LED_TX_PIN 32   // красный анод — передача (TX)
+
 // ============================================================================
 // ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ
 // ============================================================================
@@ -540,6 +556,10 @@ bool ledOn = false;
 bool keepalivePending = false;
 
 unsigned long lastPacketTime = 0;
+
+// V4.7.3: состояние двухцветного светодиода индикации RX/TX.
+volatile bool colorLedRx = false;
+volatile bool colorLedTx = false;
 
 bool otaInProgress = false;
 
@@ -1350,6 +1370,21 @@ void taskDiagnostics(void* param) {
 // SETUP
 // ============================================================================
 
+// V4.7.3: индикация состояния двухцветным светодиодом.
+// Передача (PTT или тест 1k) — красный, приём — зелёный, ожидание — оба погашены.
+void updateColorLed() {
+    bool txNow = pttActive || toneTestActive;
+    bool rxNow = !txNow && (lastPacketTime > 0) && ((millis() - lastPacketTime) < RX_ACTIVE_MS);
+    if (colorLedTx != txNow) {
+        colorLedTx = txNow;
+        digitalWrite(LED_TX_PIN, txNow ? HIGH : LOW);
+    }
+    if (colorLedRx != rxNow) {
+        colorLedRx = rxNow;
+        digitalWrite(LED_RX_PIN, rxNow ? HIGH : LOW);
+    }
+}
+
 void setup() {
     Serial.begin(115200);
     delay(1000);
@@ -1370,6 +1405,12 @@ void setup() {
 
     // Физическая кнопка PTT: замыкает GPIO27 на GND, внутренняя подтяжка.
     pinMode(PTT_BUTTON_PIN, INPUT_PULLUP);
+
+    // Двухцветный светодиод индикации: оба анода на LOW (погашен).
+    pinMode(LED_RX_PIN, OUTPUT);
+    digitalWrite(LED_RX_PIN, LOW);
+    pinMode(LED_TX_PIN, OUTPUT);
+    digitalWrite(LED_TX_PIN, LOW);
 
     loadSettings();
 
@@ -1444,6 +1485,7 @@ void loop() {
     checkConnection();
     scanTick();
     updatePhysicalPTT();
+    updateColorLed();
 
     // Индикация Wi-Fi синим LED: подключён — мигает каждые 300 мс; не подключён — погашен.
     unsigned long now = millis();
@@ -2922,6 +2964,8 @@ void handleStatus() {
     json += "\"peak\":" + String(peak, 0) + ",";
     json += "\"rms\":" + String(currentRMS, 1) + ",";
     json += "\"rxActive\":" + String(rxActiveNow ? "true" : "false") + ",";
+    json += "\"ledRx\":" + String(colorLedRx ? "true" : "false") + ",";
+    json += "\"ledTx\":" + String(colorLedTx ? "true" : "false") + ",";
     json += "\"server\":" + String(activeServer + 1) + ",";
     json += "\"serverIp\":\"" + String(activeIP) + "\",";
     json += "\"port_prm\":" + String(activePortPRM) + ",";
@@ -3486,7 +3530,7 @@ body.light .whoBtn.primary{background:#177f6c;border-color:#1fa48c;color:#eafff9
 </style></head><body>
 <div class="app"><div class="mainarea">
 <header class="topbar">
-  <div><div class="logo">PMR ESP32 RADIO<span id="lockMark" class="hlock"></span></div><div class="ver" id="ver">v4.7.2</div></div>
+  <div><div class="logo">PMR ESP32 RADIO<span id="lockMark" class="hlock"></span></div><div class="ver" id="ver">v4.7.3</div></div>
   <div class="topbtns">
     <button id="btn2m" class="tbtn" onclick="toggle2M()">2M</button>
     <button id="btn1k" class="tbtn small t1k" onclick="toneTest()">1k</button>
