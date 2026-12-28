@@ -2,7 +2,7 @@
   <rect x="0" y="0" width="1400" height="1160" fill="#f8fafc"/>
   <rect x="12" y="12" width="1376" height="1136" rx="24" fill="#ffffff" stroke="#dbe5ea" stroke-width="2"/>
   <text x="700" y="54" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="700" fill="#17262e">PMR ESP32 RADIO — схема подключения микрофона, PTT и двухцветного светодиода</text>
-  <text x="700" y="84" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="15" fill="#5d6f7c">ESP32 DevKit (30 или 38 выводов) · прошивка V4.7.3</text>
+  <text x="700" y="84" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="15" fill="#5d6f7c">ESP32 DevKit (30 или 38 выводов) · прошивка V4.7.4</text>
 
   <!-- ESP32 board -->
   <rect x="500" y="140" width="400" height="520" rx="26" fill="#1b2730" stroke="#3a4f5e" stroke-width="3"/>
@@ -125,5 +125,5 @@
   <text x="738" y="999" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#17453a">• Светодиод: общий катод → GND; GPIO4 (зелёный) и GPIO32 (красный) — через R1/R2.</text>
   <text x="738" y="1024" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#17453a">• Зелёный — приём (RX), красный — передача (PTT или тест 1k), в ожидании оба погашены.</text>
 
-  <text x="700" y="1110" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#667986">PMR ESP32 RADIO · V4.7.3 · микрофон — GPIO34, кнопка PTT — GPIO27, LED RX — GPIO4, LED TX — GPIO32, общий GND</text>
+  <text x="700" y="1110" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#667986">PMR ESP32 RADIO · V4.7.4 · микрофон — GPIO34, кнопка PTT — GPIO27, LED RX — GPIO4, LED TX — GPIO32, общий GND</text>
 </svg>

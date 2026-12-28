@@ -1,5 +1,5 @@
 // ============================================================================
-// PMR_Receiver_V4.7.3.ino
+// PMR_Receiver_V4.7.4.ino
 // ============================================================================
 // НАЗНАЧЕНИЕ: Специализированный PMR-приёмник для ESP32
 //              5 ячеек памяти M1..M5 (индекс + канал + IP + порты)
@@ -10,8 +10,13 @@
 //              Автоподключение к первой найденной сети из списка
 //              Режим 2M: перебор групп 144000..146000 с шагом 25
 //              Режим: только приём
-// ВЕРСИЯ: 4.7.3
+// ВЕРСИЯ: 4.7.4
 // ДАТА: 2026-12-28
+// ИЗМЕНЕНИЯ V4.7.4:
+//   1. В настройках ячейки добавлены постоянные подписи к полям: IP или
+//      домен, группа, канал, порт приёма, порт передачи.
+//   2. Добавлена всплывающая подсказка о ячейке (кнопка «?»): описание
+//      ячейки M1–M5 и текущие значения выбранной ячейки.
 // ИЗМЕНЕНИЯ V4.7.3:
 //   1. Мобильная веб-страница: автоматическая подгонка под окно телефона
 //      (100dvh и масштабирование), полноэкранный режим по кнопке и при
@@ -275,7 +280,7 @@
 // ВЕРСИЯ
 // ============================================================================
 
-#define VERSION "4.7.3"
+#define VERSION "4.7.4"
 #define VERSION_DATE "2026-12-28"
 
 // ============================================================================
@@ -3527,10 +3532,25 @@ body.light .whoBtn.primary{background:#177f6c;border-color:#1fa48c;color:#eafff9
  .drawer{height:100vh;height:100dvh}
  .whoWin{max-height:92dvh}
 }
+#cellSect{position:relative}
+.cellstitle{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.stname{display:flex;align-items:center;gap:6px}
+.infobtn{width:24px;height:24px;padding:0;border-radius:50%;border:1px solid #34414c;background:#232c34;color:#dff4ef;font-size:13px;font-weight:800;line-height:1;cursor:pointer;flex:none}
+.infobtn:hover,.infobtn:focus{outline:none;border-color:#1fa48c;color:#fff}
+.celltip{position:absolute;left:10px;right:10px;top:34px;z-index:6;display:none;padding:10px;border-radius:10px;background:#0e1a19;border:1px solid #1fa48c;color:#cfe8e1;font-size:11px;line-height:1.45;letter-spacing:0;text-transform:none;box-shadow:0 10px 24px rgba(0,0,0,.5)}
+.celltip.open{display:block}
+.celltip b{display:block;color:#effffb;font-size:12px;margin-bottom:4px}
+.celltip .tipnow{margin-top:7px;padding-top:6px;border-top:1px solid #24423e;color:#a6dfd0}
+.flabel{font-size:10px;color:#8ea0ab;margin:2px 0 3px;letter-spacing:.2px}
+.two>div{flex:1;min-width:0}
+body.light .celltip{background:#f4faf8;border-color:#177f6c;color:#21463d}
+body.light .celltip b{color:#123c34}
+body.light .celltip .tipnow{color:#1d6e5a;border-color:#cfdbd9}
+body.light .infobtn{background:#f2f6f5;border-color:#cfdbd9;color:#123c34}
 </style></head><body>
 <div class="app"><div class="mainarea">
 <header class="topbar">
-  <div><div class="logo">PMR ESP32 RADIO<span id="lockMark" class="hlock"></span></div><div class="ver" id="ver">v4.7.3</div></div>
+  <div><div class="logo">PMR ESP32 RADIO<span id="lockMark" class="hlock"></span></div><div class="ver" id="ver">v4.7.4</div></div>
   <div class="topbtns">
     <button id="btn2m" class="tbtn" onclick="toggle2M()">2M</button>
     <button id="btn1k" class="tbtn small t1k" onclick="toneTest()">1k</button>
@@ -3578,13 +3598,16 @@ body.light .whoBtn.primary{background:#177f6c;border-color:#1fa48c;color:#eafff9
     <div style="font-size:10px;color:#6f817e;margin-bottom:6px;">0 — без усиления, 2.0 — усиление в 2 раза.</div>
     <button class="green" onclick="saveGain()">Сохранить усиление</button></div>
   <div class="sect"><div class="stitle">ЭКВАЛАЙЗЕР</div><div class="eqrow" id="eqRow"></div></div>
-  <div class="sect"><div class="stitle">ЗАПИСЬ ЯЧЕЙКИ <span id="editCellLabel">M1</span></div>
+  <div class="sect" id="cellSect">
+    <div class="stitle cellstitle"><span class="stname">НАСТРОЙКА ЯЧЕЙКИ <span id="editCellLabel">M1</span></span><button id="cellTipBtn" class="infobtn" type="button" onclick="toggleCellTip(event)" aria-label="Подсказка о ячейке" aria-expanded="false">?</button></div>
+    <div class="celltip" id="cellTip" role="tooltip"><b>Ячейка памяти M1–M5</b><div>Хранит параметры подключения: IP или домен сервера, группа, канал (0 = R, 1–8) и порты приёма/передачи. Выберите ячейку M1–M5 в этом разделе, измените поля и нажмите «Записать в ячейку» — значения сохранятся в EEPROM и сразу применятся, если ячейка активна.</div><div class="tipnow" id="cellTipNow">Текущая ячейка M1: —</div></div>
     <div class="minibtnrow" id="editCellBtns"></div>
-    <input id="eCellIp" placeholder="IP или домен">
-    <input id="eCellIndex" type="number" placeholder="Группа (145000 или 0145000)">
-    <input id="eCellCh" type="number" min="0" max="8" placeholder="Канал 0–8 (0 = R)">
-    <div class="two"><input id="eCellPrm" type="number" placeholder="Порт 26010"><input id="eCellPrd" type="number" placeholder="Порт 15000"></div>
-    <button class="green" onclick="saveCell()">Записать в ячейку</button></div>
+    <div class="flabel">IP или домен</div><input id="eCellIp" placeholder="Например, pmr-1.bee-network.ru">
+    <div class="flabel">Группа</div><input id="eCellIndex" type="number" placeholder="Например, 145000 или 0145000">
+    <div class="flabel">Канал</div><input id="eCellCh" type="number" min="0" max="8" placeholder="0 = R, 1–8">
+    <div class="two"><div><div class="flabel">Порт приёма</div><input id="eCellPrm" type="number" placeholder="26010"></div><div><div class="flabel">Порт передачи</div><input id="eCellPrd" type="number" placeholder="15000"></div></div>
+    <button class="green" onclick="saveCell()">Записать в ячейку</button>
+  </div>
   <div class="sect"><div class="stitle">СЕРВЕРНЫЙ СЛОТ <span id="editSrvLabel">S1</span></div>
     <div class="minibtnrow" id="editSrvBtns"></div>
     <input id="eSrvIp" placeholder="IP или домен">
@@ -3678,6 +3701,10 @@ function toggleTheme(){document.body.classList.toggle('light');const l=document.
 (function(){let h='';for(let i=0;i<5;i++)h+='<button class="minibtn" id="ecb'+i+'" onclick="pickEditCell('+i+')">M'+(i+1)+'</button>';$('editCellBtns').innerHTML=h;h='';for(let i=0;i<5;i++)h+='<button class="minibtn" id="esb'+i+'" onclick="pickEditSrv('+i+')">S'+(i+1)+'</button>';$('editSrvBtns').innerHTML=h;})();
 (function(){let h='';for(let i=0;i<33;i++)h+='<i style="transform:rotate('+(-135+i*8.4375)+'deg)"></i>';$('knobTicks').innerHTML=h;})();
 function pickEditCell(n){editCell=n;$('editCellLabel').textContent='M'+(n+1);updateStatus();}
+function toggleCellTip(e){if(e)e.stopPropagation();const t=$('cellTip'),b=$('cellTipBtn');if(!t)return;const open=!t.classList.contains('open');t.classList.toggle('open',open);if(b)b.setAttribute('aria-expanded',open?'true':'false');}
+function closeCellTip(){const t=$('cellTip'),b=$('cellTipBtn');if(t&&t.classList.contains('open')){t.classList.remove('open');if(b)b.setAttribute('aria-expanded','false');}}
+document.addEventListener('click',function(e){const t=$('cellTip'),b=$('cellTipBtn');if(!t||!t.classList.contains('open'))return;if(!t.contains(e.target)&&e.target!==b)closeCellTip();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeCellTip();});
 function pickEditSrv(n){editSrv=n;$('editSrvLabel').textContent='S'+(n+1);fetchT('/server_set?set='+n).then(function(){toast('Сервер S'+(n+1)+' применён');updateStatus();});}
 function fetchT(u){return fetch(u,{cache:'no-store'}).then(function(r){return r.text();});}
 function toggle2M(){fetchT('/mode2m?toggle=1').then(function(){updateStatus();});}
@@ -3820,7 +3847,7 @@ function updateStatus(){fetch('/status',{cache:'no-store'}).then(function(r){ret
   if(document.activeElement!==$('micGain'))$('micGain').value=d.micGain;
   if(document.activeElement!==$('umzGain'))$('umzGain').value=d.umzGain;
   const ec=d.cells[editCell];
-  if(ec){$('editCellLabel').textContent='M'+(editCell+1);setVal('eCellIp',ec.ip);setVal('eCellIndex',ec.grp);setVal('eCellCh',ec.ch);setVal('eCellPrm',ec.prm);setVal('eCellPrd',ec.prd);}
+  if(ec){$('editCellLabel').textContent='M'+(editCell+1);setVal('eCellIp',ec.ip);setVal('eCellIndex',ec.grp);setVal('eCellCh',ec.ch);setVal('eCellPrm',ec.prm);setVal('eCellPrd',ec.prd);const ctn=$('cellTipNow');if(ctn)ctn.textContent='Текущая M'+(editCell+1)+': '+ec.ip+', группа '+ec.grp+', канал '+(ec.ch===0?'R':ec.ch)+', порты '+ec.prm+'/'+ec.prd;}
   for(let i=0;i<5;i++){const b=$('ecb'+i);if(b)b.classList.toggle('active',i===editCell);}
   const es=d.servers[editSrv];
   if(es){$('editSrvLabel').textContent='S'+(editSrv+1);setVal('eSrvIp',es.ip);setVal('eSrvPrm',es.prm);setVal('eSrvPrd',es.prd);}
