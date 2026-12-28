@@ -3115,7 +3115,7 @@ void handleNotFound() {
 // ============================================================================
 
 static const char* getPageHtml() {
-    static const char PAGE_HTML[] PROGMEM = R"PMR(<!DOCTYPE html><html lang='ru'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no'><title>PMR ESP32 RADIO</title><style>
+    static const char PAGE_HTML[] PROGMEM = R"PMR(<!DOCTYPE html><html lang='ru'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover'><title>PMR ESP32 RADIO</title><style>
 *{box-sizing:border-box}
 body{margin:0;background:#0b0f10;color:#e8f0ef;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif}
 body.light{background:#eef3f2;color:#182221}
@@ -3457,6 +3457,32 @@ body.light .whoSub,body.light .whoMeta,body.light .whoEmpty{color:#5b6f6b}
 body.light .whoItem{background:#f5f9f8;border-color:#d6e1df}
 body.light .whoBtn{background:#f2f6f5;border-color:#cfdbd9;color:#182221}
 body.light .whoBtn.primary{background:#177f6c;border-color:#1fa48c;color:#eafff9}
+.tbtn.full{width:46px;min-width:46px;height:48px;padding:0;border-radius:13px;display:flex;align-items:center;justify-content:center}
+.tbtn.full svg{width:20px;height:20px}
+@media (max-width:600px){
+ .tbtn.full{width:40px;min-width:40px;height:42px;border-radius:11px}
+ .tbtn.full svg{width:17px;height:17px}
+}
+@media (max-width:400px){
+ .topbar{gap:6px;padding:10px 8px 2px}
+ .logo{font-size:16px;gap:5px}
+ .topbtns{gap:3px}
+ .tbtn{height:38px;min-width:40px;padding:0 8px;font-size:12px}
+ .tbtn.small{min-width:30px;padding:0 4px;font-size:9px}
+ .tbtn.round,.tbtn.full{width:36px;min-width:36px;height:38px}
+ .tbtn.full svg{width:16px;height:16px}
+ .tbtn.menu{width:34px;min-width:34px;height:38px;font-size:18px}
+}
+@media (max-width:700px){
+ html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+ body{position:relative}
+ .app{position:relative;height:100vh;height:100dvh;min-height:0;align-items:stretch;overflow:hidden}
+ .mainarea{width:100%;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;transform-origin:top left}
+ .topbar{flex:none;width:100%;max-width:none}
+ .main{flex:1 1 auto;min-height:0;width:100%;max-width:none;display:flex;flex-direction:column;justify-content:space-between;padding-bottom:8px}
+ .drawer{height:100vh;height:100dvh}
+ .whoWin{max-height:92dvh}
+}
 </style></head><body>
 <div class="app"><div class="mainarea">
 <header class="topbar">
@@ -3465,6 +3491,7 @@ body.light .whoBtn.primary{background:#177f6c;border-color:#1fa48c;color:#eafff9
     <button id="btn2m" class="tbtn" onclick="toggle2M()">2M</button>
     <button id="btn1k" class="tbtn small t1k" onclick="toneTest()">1k</button>
     <button id="btnPower" class="tbtn round power" onclick="togglePower()" aria-label="Питание"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.2 6.6a8 8 0 1 0 11.6 0"/></svg></button>
+    <button id="btnFull" class="tbtn full" type="button" onclick="toggleFull()" aria-label="Во весь экран" title="Во весь экран"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5"/><path d="M3 3l6 6"/><path d="M16 3h5v5"/><path d="M21 3l-6 6"/><path d="M8 21H3v-5"/><path d="M3 21l6-6"/><path d="M16 21h5v-5"/><path d="M21 21l-6-6"/></svg></button>
     <button class="tbtn menu" onclick="toggleSettings()">&#9776;</button>
   </div>
 </header>
@@ -3499,7 +3526,7 @@ body.light .whoBtn.primary{background:#177f6c;border-color:#1fa48c;color:#eafff9
 <div class="drawerhead"><b>НАСТРОЙКИ</b><button class="closebtn" onclick="toggleSettings()">&#215;</button></div>
 <div class="sect" id="authSect"><div class="stitle">ВХОД НА СЕРВЕР</div><div style="font-size:10px;color:#8fa19f;margin-bottom:6px;line-height:1.35">Логин и пароль выдаёт администратор PMR Radio+ (krik@bee-network.ru). Для нового сервера адрес по умолчанию: pmr-1.bee-network.ru (резервный pmr-2.bee-network.ru). В предыдущих материалах встречается example.com.</div><input id="authLogin" type="text" maxlength="32" placeholder="Логин" autocomplete="off"><input id="authPassword" type="password" maxlength="64" placeholder="Пароль" autocomplete="off"><div class="srow"><span>Данные входа</span><span id="authStatus">не введены</span></div><button class="green" type="button" onclick="saveAuth()">Сохранить и выйти</button><div style="font-size:10px;color:#7f918e;margin-top:6px;line-height:1.35">Логин и пароль сохраняются на устройстве; защищённый вход PMR 1.100+ в этой версии пока не выполняется.</div></div>
 <div class="sect" id="regSect"><div class="stitle">РЕГИСТРАЦИЯ</div><div style="font-size:10px;color:#8fa19f;margin-bottom:6px;line-height:1.35">Ручная регистрация администратором. Заполните имя, e-mail, город, позывной и код из письма (если есть). Нажмите «Отправить письмо администратору» — откроется почтовый клиент с готовым письмом на rw6hhl@mail.ru. Проверьте данные и отправьте письмо. После решения администратора логин и пароль придут на ваш e-mail.</div><input id="regName" type="text" maxlength="60" placeholder="Имя или ФИО" autocomplete="off"><input id="regEmail" type="email" maxlength="95" placeholder="Адрес электронной почты" autocomplete="off"><input id="regCity" type="text" maxlength="48" placeholder="Город" autocomplete="off"><input id="regCallsign" type="text" maxlength="19" placeholder="Позывной" autocomplete="off"><input id="regCode" type="text" maxlength="16" placeholder="Код из письма (если есть)" autocomplete="off"><div class="srow"><span>Заявка</span><span id="regStatus">не сохранена</span></div><button class="green" type="button" onclick="saveReg()">Отправить письмо администратору</button><div style="font-size:10px;color:#7f918e;margin-top:6px;line-height:1.35">Письмо отправляется из вашего почтового клиента. Заявка также сохраняется на устройстве. Если почтовый клиент не открылся, напишите на rw6hhl@mail.ru с теми же данными.</div></div>
-<div class="sect"><div class="stitle">ОФОРМЛЕНИЕ</div><button class="wide" id="themeBtn" onclick="toggleTheme()">Тема: тёмная</button></div>
+<div class="sect"><div class="stitle">ОФОРМЛЕНИЕ</div><button class="wide" id="btnFull2" type="button" onclick="toggleFull()">Во весь экран</button><button class="wide" id="themeBtn" onclick="toggleTheme()">Тема: тёмная</button></div>
   <div class="sect"><div class="srow"><span>ГРОМКОСТЬ</span><span id="volVal2">50 %</span></div><input id="volSlider" type="range" min="0" max="100" value="50" oninput="setVolume(this.value)" onchange="saveVolume()"></div>
   <div class="sect"><div class="stitle">УСИЛЕНИЕ</div>
     <div style="font-size:11px;color:#7e918e;margin-bottom:4px;">Микрофон, ×</div><input id="micGain" type="number" step="0.1" min="0" max="10" value="0">
@@ -3536,6 +3563,68 @@ let S=null, editCell=0, editSrv=0, pttLatch=false, knobDrag=false, knobStartY=0,
 const EQN=['NORMAL','BASS','TREBLE','VOCAL','LOUD'];
 const $=function(id){return document.getElementById(id);};
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},1800);}
+let fitTimer=null;
+function fitScreen(){
+  const ma=document.querySelector('.mainarea'), main=document.querySelector('.main'), top=document.querySelector('.topbar');
+  if(!ma||!main||!top)return;
+  if(window.innerWidth>700){
+    ma.style.transform='';ma.style.width='';ma.style.height='';ma.style.position='';ma.style.left='';ma.style.top='';ma.style.transformOrigin='';
+    return;
+  }
+  const vw=window.innerWidth;
+  const vv=window.visualViewport;
+  const vh=Math.max(200,Math.round(vv?vv.height:window.innerHeight));
+  ma.style.transform='none';ma.style.position='relative';ma.style.left='0';ma.style.top='0';
+  ma.style.width='100%';ma.style.height='auto';
+  const h1=top.offsetHeight+main.scrollHeight;
+  if(!h1)return;
+  let s=Math.min(1,(vh-2)/h1);
+  if(s<0.999){
+    ma.style.width=(vw/s)+'px';
+    const h2=top.offsetHeight+main.scrollHeight;
+    if(h2>0)s=Math.min(s,(vh-2)/h2);
+    ma.style.width=(vw/s)+'px';
+    ma.style.height=(vh/s)+'px';
+    ma.style.position='absolute';
+    ma.style.transformOrigin='top left';
+    ma.style.transform='scale('+s+')';
+  }else{
+    ma.style.height=vh+'px';
+  }
+}
+function syncFullBtn(){
+  const on=!!(document.fullscreenElement||document.webkitFullscreenElement);
+  const b=$('btnFull');if(b)b.classList.toggle('active',on);
+  const b2=$('btnFull2');if(b2)b2.textContent=on?'Обычный режим':'Во весь экран';
+}
+function toggleFull(silent){
+  const el=document.documentElement;
+  const isFs=!!(document.fullscreenElement||document.webkitFullscreenElement);
+  if(!isFs){
+    const req=el.requestFullscreen||el.webkitRequestFullscreen;
+    if(!req){if(!silent)toast('Браузер не поддерживает полноэкранный режим');return;}
+    try{const p=req.call(el);if(p&&p.catch)p.catch(function(){});}catch(e){if(!silent)toast('Не удалось включить полноэкранный режим');}
+  }else{
+    const ex=document.exitFullscreen||document.webkitExitFullscreen;
+    if(ex){try{const p=ex.call(document);if(p&&p.catch)p.catch(function(){});}catch(e){}}
+  }
+  setTimeout(function(){syncFullBtn();fitScreen();},150);
+}
+window.addEventListener('resize',function(){clearTimeout(fitTimer);fitTimer=setTimeout(fitScreen,80);});
+window.addEventListener('orientationchange',function(){setTimeout(fitScreen,300);});
+if(window.visualViewport){window.visualViewport.addEventListener('resize',function(){clearTimeout(fitTimer);fitTimer=setTimeout(fitScreen,80);});}
+document.addEventListener('fullscreenchange',function(){syncFullBtn();setTimeout(fitScreen,120);});
+document.addEventListener('webkitfullscreenchange',function(){syncFullBtn();setTimeout(fitScreen,120);});
+(function(){
+  if(window.innerWidth>700)return;
+  function firstUp(){
+    document.removeEventListener('pointerup',firstUp);
+    if(!document.fullscreenElement&&!document.webkitFullscreenElement)toggleFull(true);
+  }
+  document.addEventListener('pointerup',firstUp);
+})();
+setTimeout(fitScreen,100);
+window.addEventListener('load',fitScreen);
 function toggleSettings(){if(window.innerWidth>1000){document.body.classList.toggle('panel-hidden');}else{$('drawer').classList.toggle('open');}}
 function toggleTheme(){document.body.classList.toggle('light');const l=document.body.classList.contains('light');$('themeBtn').textContent='Тема: '+(l?'светлая':'тёмная');try{localStorage.setItem('pmrTheme',l?'light':'dark');}catch(e){}}
 (function(){try{if(localStorage.getItem('pmrTheme')==='light'){document.body.classList.add('light');$('themeBtn').textContent='Тема: светлая';}}catch(e){}})();
@@ -3699,6 +3788,7 @@ function updateStatus(){fetch('/status',{cache:'no-store'}).then(function(r){ret
   const rst=$('regStatus');if(rst)rst.textContent=d.regSaved?'сохранена':'не сохранена';
 }).catch(function(){});}
 updateStatus();
+setTimeout(fitScreen,300);
 setInterval(updateStatus,500);
 </script></body></html>)PMR";
     return PAGE_HTML;
