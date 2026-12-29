@@ -288,7 +288,8 @@
 // ВЕРСИЯ
 // ============================================================================
 
-#define VERSION "4.7.5"
+// V4.7.6: заголовок версии и описание режима 2M (5 канал фиксирован).
+#define VERSION "4.7.6"
 #define VERSION_DATE "2026-12-28"
 
 // ============================================================================
@@ -585,6 +586,7 @@ bool otaInProgress = false;
 #define SCAN_GROUP_MIN   144000
 #define SCAN_GROUP_MAX   146000
 #define SCAN_GROUP_STEP  25
+// V4.7.6: группа 0145000 разрешена в обычном режиме; в 2M она не используется (всегда 146000).
 #define GROUP_ALT     145000   // V4.6.9: разрешённая группа 0145000 (example.com)
 #define GROUP2M_DEFAULT  145000
 
@@ -648,8 +650,8 @@ int signalLevel = 0;
 // V4.6.3: разрезолвленный IPv4 адрес сервера (если задано доменное имя).
 char resolvedServerIP[32] = "";
 
-// V4.6.1: группы режима 2M по ячейкам M1..M5.
-static const int GROUP2M_TABLE[MAX_CELLS] = {144000, 144500, 145000, 145500, 146000};
+// V4.7.6: при входе в 2M все M1..M5 — 146000 (5 канал), изменение запрещено.
+static const int GROUP2M_TABLE[MAX_CELLS] = {146000, 146000, 146000, 146000, 146000};
 
 // ============================================================================
 // ЭКВАЛАЙЗЕР (V4.2.0) — 5 полос, биквад-фильтры (RBJ Audio EQ Cookbook)
@@ -1641,23 +1643,22 @@ bool isBackupValid() {
     return true;
 }
 
-// V4.6.1: поддиапазоны режима 2M для ячеек M1..M5.
-// M1: 144000..144475, M2: 144500..144975, M3: 145000..145475,
-// M4: 145500..145975, M5: 146000.
+// V4.7.6: в 2M поддиапазоны не используются — все ячейки 146000.
 int group2mBase(int cell) {
     if (cell < 0) cell = 0;
     if (cell >= MAX_CELLS) cell = MAX_CELLS - 1;
-    return SCAN_GROUP_MIN + cell * 500;
+    return 146000;
 }
 
 int group2mMax(int cell) {
-    if (cell >= MAX_CELLS - 1) return SCAN_GROUP_MAX;
-    return group2mBase(cell) + 475;
+    if (cell >= MAX_CELLS - 1) return 146000;
+    return 146000;
 }
 
-// Приведение группы к шагу 25 кГц внутри общего диапазона 144000..146000.
+// V4.7.6: в 2M группа всегда 146000 — normalizeGroup не применяется к 2M.
 int normalizeGroup(int g) {
-    if (g == GROUP_ALT) return GROUP_ALT;   // V4.6.9: группа 0145000 разрешена
+    if (g == GROUP_ALT) return GROUP_ALT;   // V4.6.9: разрешённая группа 0145000 (example.com)
+    if (mode2m) return 146000;              // V4.7.6: в 2M фиксируем 5 канал
     if (g < SCAN_GROUP_MIN) return SCAN_GROUP_MIN;
     if (g > SCAN_GROUP_MAX) return SCAN_GROUP_MAX;
     int k = (g - SCAN_GROUP_MIN + SCAN_GROUP_STEP / 2) / SCAN_GROUP_STEP;
@@ -1867,13 +1868,10 @@ void loadSettings() {
         if (cells[i].port_prd == 0 || cells[i].port_prd > 65500) cells[i].port_prd = DEFAULT_PORT_PRD;
         cells[i].enabled = true;
         if (mode2m) {
-            int g = cells[i].index;
-            int base = group2mBase(i);
-            int mx = group2mMax(i);
-            if (g != GROUP_ALT && (g < base || g > mx || ((g - SCAN_GROUP_MIN) % SCAN_GROUP_STEP) != 0)) {
-                cells[i].index = GROUP2M_TABLE[i];
-            }
-        }
+        // V4.7.6: при загрузке в 2M принудительно 146000 / канал 5 для всех M1..M5.
+        cells[i].index = 146000;
+        cells[i].channel = 5;
+    }
     }
 
     // Валидация серверных слотов S1..S5.
@@ -2032,26 +2030,23 @@ void applyGroup(int idx) {
     Serial.printf("GROUP SET: %d (M%d)\n", activeIndex, activeCell + 1);
 }
 
-// V4.6.1: вход в режим 2M.
-// 1) Обычные ячейки M1..M5 копируются в резерв (EEPROM).
-// 2) В ячейки записываются группы: 144000, 144500, 145000, 145500, 146000.
-// 3) Канал, IP и порты ячеек не меняются.
+// V4.7.6: вход в режим 2M — все ячейки M1..M5 фиксируют 5 канал (146000).
+// Канал не меняется: −/+, ввод, set, SCAN в 2M игнорируются.
 void write2MCells() {
     if (!cellsBackupValid) {
         memcpy(cellsBackup, cells, sizeof(cellsBackup));
         cellsBackupValid = true;
     }
     for (int i = 0; i < MAX_CELLS; i++) {
-        cells[i].index = GROUP2M_TABLE[i];
+        cells[i].index = 146000;
+        cells[i].channel = 5;
     }
     mode2m = true;
-    group2m = GROUP2M_TABLE[activeCell];
+    group2m = 146000;
     saveSettings();
     applyActiveCell();
     lastRegistrationAttempt = 0;
-    Serial.printf("2M ON: M1=%d M2=%d M3=%d M4=%d M5=%d\n",
-                  cells[0].index, cells[1].index, cells[2].index,
-                  cells[3].index, cells[4].index);
+    Serial.println("2M ON: M1..M5 = 146000 (5 канал, фиксирован)");
 }
 
 // V4.6.1: выход из режима 2M — восстановление обычных ячеек из резерва.
@@ -2583,22 +2578,17 @@ void setupOTA() {
 // V4.6.1: ВЕБ-ОБРАБОТЧИКИ
 // ============================================================================
 
-// Выбор активной ячейки M1..M5: /cell_set?set=N
-// V4.6.1: в режиме 2M каждая ячейка хранит свою группу (144000, 144500,
-// 145000, 145500, 146000); при нажатии применяется именно её значение.
+// V4.7.6: в режиме 2M выбор ячейки не меняет группу — всегда 146000 (5 канал).
 void handleCellSet() {
     if (server.hasArg("set")) {
         int pos = constrain(server.arg("set").toInt(), 0, MAX_CELLS - 1);
         if (scanActive) stopScan();
         activeCell = pos;
         if (mode2m) {
-            int base = group2mBase(pos);
-            int mx = group2mMax(pos);
-            int g = cells[pos].index;
-            if (g != GROUP_ALT && (g < base || g > mx || ((g - SCAN_GROUP_MIN) % SCAN_GROUP_STEP) != 0)) {
-                cells[pos].index = GROUP2M_TABLE[pos];
-            }
-            group2m = cells[pos].index;
+            // V4.7.6: фиксируем 5 канал для всех M1..M5, игнорируем сохранённое значение.
+            cells[pos].index = 146000;
+            cells[pos].channel = 5;
+            group2m = 146000;
         }
         applyActiveCell();
         saveSettings();
@@ -2642,18 +2632,9 @@ void handleCellSave() {
     if (pd < 1 || pd > 65535) pd = cells[pos].port_prd;
 
     if (mode2m) {
-        // V4.6.9: группа 0145000 разрешена в режиме 2M без ограничения диапазоном.
-        if (idx != GROUP_ALT) {
-            int base = group2mBase(pos);
-            int mx = group2mMax(pos);
-            if (idx < base || idx > mx) idx = cells[pos].index;
-            if (idx != GROUP_ALT) {
-                idx = normalizeGroup(idx);
-                if (idx < base) idx = base;
-                if (idx > mx) idx = mx;
-                if (((idx - SCAN_GROUP_MIN) % SCAN_GROUP_STEP) != 0) idx = GROUP2M_TABLE[pos];
-            }
-        }
+        // V4.7.6: в режиме 2M запись группы/канала запрещена — всегда 146000 / 5.
+        idx = 146000;
+        ch = 5;
     } else {
         if (idx < 0 || idx > 999999) idx = cells[pos].index;
     }
@@ -2733,8 +2714,8 @@ void handleServerSave() {
     server.send(200, "text/plain", "OK");
 }
 
-// V4.6.1: кнопки − / + в режиме 2M.
-// Шаг 25 кГц строго в пределах поддиапазона активной ячейки M1..M5.
+// V4.7.6: в режиме 2M кнопки − / + не меняют группу (5 канал фиксирован).
+// Возвращаем текущее значение без изменения, но JSON-ответ сохраняем.
 void handleGroup() {
     if (!mode2m) {
         // V4.6.8: в обычном режиме (2M выключен) кнопки − / + переключают
@@ -2766,27 +2747,9 @@ void handleGroup() {
         server.send(200, "application/json", "{\"ok\":false,\"reason\":\"2m_off\"}");
         return;
     }
+    // V4.7.6: в 2M изменение группы запрещено — игнорируем step/set/scan.
     if (scanActive) stopScan();
-
-    int g = normalizeGroup(cells[activeCell].index);
-    if (server.hasArg("set")) {
-        g = server.arg("set").toInt();
-    } else if (server.hasArg("step")) {
-        int step = server.arg("step").toInt();
-        if (step > 0) step = 1;
-        else if (step < 0) step = -1;
-        else step = 0;
-        int base = group2mBase(activeCell);
-        int mx = group2mMax(activeCell);
-        g = g + step * SCAN_GROUP_STEP;
-        if (g < base) g = base;
-        if (g > mx) g = mx;
-    }
-
-    applyGroup(g);
-    saveSettings();
-    String json = "{\"ok\":true,\"group\":" + String(activeIndex) +
-                  ",\"cell\":" + String(activeCell + 1) + "}";
+    String json = "{\"ok\":true,\"group\":146000,\"cell\":" + String(activeCell + 1) + ",\"fixed\":true}";
     server.send(200, "application/json", json);
 }
 
@@ -2805,8 +2768,13 @@ void handleMode2M() {
     server.send(200, "text/plain", mode2m ? "ON" : "OFF");
 }
 
-// Кнопка SCAN: запуск/остановка автосканирования.
+// V4.7.6: SCAN в режиме 2M запрещён — не запускаем перебор групп.
 void handleScanToggle() {
+    if (mode2m) {
+        // В 2M сканирование не запускаем; оставляем текущий канал 146000.
+        server.send(200, "text/plain", "2M_FIXED");
+        return;
+    }
     if (scanActive) stopScan();
     else startScan();
     server.send(200, "text/plain", scanActive ? "ON" : "OFF");
