@@ -115,7 +115,7 @@
 
 ## Прошивка
 
-Нужен скетч [PMR_Receiver_V4.7.5.ino](PMR_Receiver_V4.7.5.ino) (внутри версия 4.7.9). Рядом лежит готовая папка `PMR_Receiver_V4.7.5/PMR_Receiver_V4.7.5.ino` — её можно открыть в Arduino IDE.
+Нужен скетч [PMR_Receiver_V4.7.9.ino](PMR_Receiver_V4.7.9.ino). Рядом лежит готовая папка `PMR_Receiver_V4.7.9/PMR_Receiver_V4.7.9.ino` — её можно открыть в Arduino IDE.
 
 ### Подготовка
 
