@@ -2,7 +2,7 @@
   <rect x="0" y="0" width="1400" height="1560" fill="#f8fafc"/>
   <rect x="12" y="12" width="1376" height="1536" rx="24" fill="#ffffff" stroke="#dbe5ea" stroke-width="2"/>
   <text x="700" y="52" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="700" fill="#17262e">PMR ESP32 RADIO — схема подключения микрофона, PTT, светодиода и усилителя MAX98357A</text>
-  <text x="700" y="80" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="15" fill="#5d6f7c">ESP32 DevKit (30 или 38 выводов) · прошивка V4.7.5</text>
+  <text x="700" y="80" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="15" fill="#5d6f7c">ESP32 DevKit (30 или 38 выводов) · прошивка V4.7.6</text>
 
   <!-- ESP32 board -->
   <rect x="520" y="120" width="400" height="544" rx="26" fill="#1b2730" stroke="#3a4f5e" stroke-width="3"/>
@@ -68,13 +68,20 @@
   <circle cx="400" cy="510" r="5" fill="#111111"/>
   <circle cx="506" cy="490" r="5" fill="#111111"/>
 
-  <!-- кнопка PTT: контакт 1 ← GPIO27, контакт 2 → GND (провода до кнопки) -->
-  <path d="M934 314 H1034" fill="none" stroke="#2e7dd1" stroke-width="4" stroke-linecap="round"/>
+  <!-- кнопка PTT: контакт 1 ← GPIO27, контакт 2 → GND -->
+  <rect x="1160" y="280" width="140" height="120" rx="16" fill="#eef4f7" stroke="#557182" stroke-width="2"/>
+  <text x="1230" y="306" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#1d303b">Кнопка PTT</text>
+  <circle cx="1230" cy="345" r="18" fill="#ffffff" stroke="#557182" stroke-width="2"/>
+  <text x="1230" y="350" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#1d303b">NO</text>
+  <text x="1230" y="384" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#536b7a">нормально открытая</text>
+  <rect x="1160" y="308" width="24" height="12" rx="3" fill="#2e7dd1"/>
+  <rect x="1160" y="360" width="24" height="12" rx="3" fill="#111111"/>
+  <path d="M934 314 H1160" fill="none" stroke="#2e7dd1" stroke-width="4" stroke-linecap="round"/>
   <circle cx="934" cy="314" r="5" fill="#2e7dd1"/>
-  <circle cx="1034" cy="314" r="5" fill="#2e7dd1"/>
-  <path d="M934 366 H1034" fill="none" stroke="#111111" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="1160" cy="314" r="5" fill="#2e7dd1"/>
+  <path d="M934 366 H1160" fill="none" stroke="#111111" stroke-width="4" stroke-linecap="round"/>
   <circle cx="934" cy="366" r="5" fill="#111111"/>
-  <circle cx="1034" cy="366" r="5" fill="#111111"/>
+  <circle cx="1160" cy="366" r="5" fill="#111111"/>
 
   <!-- GPIO32 wire to TX LED -->
   <path d="M934 630 H1010 V830 H938" fill="none" stroke="#d64545" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -143,17 +150,29 @@
   <text x="730" y="1048" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" fill="#1d303b">MAX98357A</text>
   <text x="730" y="1070" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#536b7a">I2S-усилитель 3 Вт · питание 5 В</text>
 
-  <!-- MAX98357A top pins (inputs from ESP32) — провода доведены до контактов -->
-  <circle cx="1085" cy="1015" r="6" fill="#d64545" stroke="#9b2c2c" stroke-width="2"/>
-  <text x="1085" y="1042" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#9b2c2c">VIN</text>
-  <circle cx="1125" cy="1015" r="6" fill="#111111"/>
-  <text x="1125" y="1042" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#111111">GND</text>
-  <circle cx="1165" cy="1015" r="6" fill="#2e7dd1" stroke="#1d5fa8" stroke-width="2"/>
-  <text x="1165" y="1042" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#1d5fa8">BCLK</text>
-  <circle cx="1205" cy="1015" r="6" fill="#e08a1e" stroke="#a45f08" stroke-width="2"/>
-  <text x="1205" y="1042" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#a45f08">LRC</text>
-  <circle cx="1245" cy="1015" r="6" fill="#7b3fb5" stroke="#5b2d8a" stroke-width="2"/>
-  <text x="1245" y="1042" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#5b2d8a">DIN</text>
+  <!-- MAX98357A top pins (inputs from ESP32) — слева направо DIN, LRC, BCLK, GND, VIN -->
+  <circle cx="1020" cy="1015" r="6" fill="#7b3fb5" stroke="#5b2d8a" stroke-width="2"/>
+  <text x="1020" y="1042" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#5b2d8a">DIN</text>
+  <circle cx="1060" cy="1015" r="6" fill="#e08a1e" stroke="#a45f08" stroke-width="2"/>
+  <text x="1060" y="1042" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#a45f08">LRC</text>
+  <circle cx="1100" cy="1015" r="6" fill="#2e7dd1" stroke="#1d5fa8" stroke-width="2"/>
+  <text x="1100" y="1042" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#1d5fa8">BCLK</text>
+  <circle cx="1140" cy="1015" r="6" fill="#111111"/>
+  <text x="1140" y="1042" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#111111">GND</text>
+  <circle cx="1290" cy="1015" r="6" fill="#d64545" stroke="#9b2c2c" stroke-width="2"/>
+  <text x="1290" y="1042" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#9b2c2c">VIN</text>
+
+  <!-- провода ESP32 → MAX98357A: GPIO33→DIN, GPIO25→LRC, GPIO26→BCLK, GND, 5 В (VIN) -->
+  <path d="M934 522 H1020 V1009" fill="none" stroke="#7b3fb5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="934" cy="522" r="5" fill="#7b3fb5"/>
+  <path d="M934 470 H1060 V1009" fill="none" stroke="#e08a1e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="934" cy="470" r="5" fill="#e08a1e"/>
+  <path d="M934 418 H1100 V1009" fill="none" stroke="#2e7dd1" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="934" cy="418" r="5" fill="#2e7dd1"/>
+  <path d="M934 366 H1140 V1009" fill="none" stroke="#111111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="1140" cy="366" r="6" fill="#111111"/>
+  <path d="M934 210 H1330 V990 H1290 V1009" fill="none" stroke="#d64545" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="934" cy="210" r="5" fill="#d64545"/>
 
   <!-- MAX98357A left pins (speaker output) — провода до +/− динамика -->
   <circle cx="690" cy="1080" r="6" fill="#d64545"/>
@@ -186,5 +205,5 @@
   <text x="733" y="1453" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#17453a">• MAX98357A: VIN ← 5 В (VIN), GND, GPIO26→BCLK, GPIO25→LRC, GPIO33→DIN.</text>
   <text x="733" y="1478" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#17453a">• Динамик 4–8 Ом — к + и − усилителя; GPIO2 — синий LED Wi-Fi.</text>
 
-  <text x="700" y="1534" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#667986">PMR ESP32 RADIO · V4.7.5 · микрофон — GPIO34, PTT — GPIO27, LED RX — GPIO4, LED TX — GPIO32, MAX98357A — GPIO26/25/33, динамик 4–8 Ом</text>
+  <text x="700" y="1534" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#667986">PMR ESP32 RADIO · V4.7.6 · микрофон — GPIO34, PTT — GPIO27, LED RX — GPIO4, LED TX — GPIO32, MAX98357A — GPIO26/25/33, динамик 4–8 Ом</text>
 </svg>
