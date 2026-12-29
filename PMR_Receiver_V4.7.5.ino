@@ -289,8 +289,8 @@
 // ============================================================================
 
 // V4.7.6: заголовок версии и описание режима 2M (5 канал фиксирован).
-#define VERSION "4.7.6"
-#define VERSION_DATE "2026-12-28"
+#define VERSION "4.7.7"
+#define VERSION_DATE "2026-12-29"
 
 // ============================================================================
 // НАСТРОЙКИ Wi-Fi - 3 СЕТИ
@@ -3393,7 +3393,18 @@ body.panel-hidden .drawer{display:block}
 .drawerhead{display:flex;justify-content:space-between;align-items:center;font-size:15px;letter-spacing:1px;color:#d9f1ea;margin-bottom:10px}
 .closebtn{background:#1c242b;border:1px solid #2f3b45;color:#dce8e6;border-radius:8px;padding:4px 12px;cursor:pointer;font-size:16px}
 .sect{background:#1c232a;border:1px solid #2c3741;border-radius:12px;padding:10px;margin-bottom:10px}
+.sect.acc{padding:0;border-radius:14px;margin-bottom:12px;overflow:hidden}
+.sect-h{display:flex;justify-content:space-between;align-items:center;width:100%;box-sizing:border-box;background:transparent;border:0;border-radius:14px;color:#c9e9e1;font-family:inherit;font-size:15px;font-weight:600;letter-spacing:.4px;padding:15px 16px;cursor:pointer;text-align:left;gap:10px}
+.sect-h:active{background:rgba(255,255,255,.05)}
+.sect-h .plus{font-size:20px;font-weight:400;line-height:1;color:#8fb8b1;transition:transform .2s}
+.sect.open .sect-h .plus{transform:rotate(45deg)}
+.sect-b{display:none;padding:2px 16px 14px 16px}
+.sect.open .sect-b{display:block}
 .stitle{font-size:10px;letter-spacing:1px;color:#8ea0ab;margin-bottom:6px}
+.stheadr{display:flex;align-items:center;gap:8px}
+body.light .sect-h{color:#123c34}
+body.light .sect-h .plus{color:#5b8f86}
+body.light .sect-h:active{background:rgba(0,0,0,.04)}
 .srow{display:flex;justify-content:space-between;font-size:11px;color:#a9b8bf;margin-bottom:4px}
 input{width:100%;background:#232c34;border:1px solid #34414c;color:#e8f1f3;border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:13px}
 button.wide{width:100%;background:#232c34;border:1px solid #34414c;color:#e8f1f3;border-radius:8px;padding:9px 10px;margin-bottom:6px;font-size:13px;cursor:pointer}
@@ -3558,7 +3569,7 @@ body.light .infobtn{background:#f2f6f5;border-color:#cfdbd9;color:#123c34}
 </style></head><body>
 <div class="app"><div class="mainarea">
 <header class="topbar">
-  <div><div class="logo">PMR ESP32 RADIO<span id="lockMark" class="hlock"></span></div><div class="ver" id="ver">v4.7.4</div></div>
+  <div><div class="logo">PMR ESP32 RADIO<span id="lockMark" class="hlock"></span></div><div class="ver" id="ver">v4.7.7</div></div>
   <div class="topbtns">
     <button id="btn2m" class="tbtn" onclick="toggle2M()">2M</button>
     <button id="btn1k" class="tbtn small t1k" onclick="toneTest()">1k</button>
@@ -3596,18 +3607,19 @@ body.light .infobtn{background:#f2f6f5;border-color:#cfdbd9;color:#123c34}
 </div>
 <aside id="drawer" class="drawer">
 <div class="drawerhead"><b>НАСТРОЙКИ</b><button class="closebtn" onclick="toggleSettings()">&#215;</button></div>
-<div class="sect" id="authSect"><div class="stitle">ВХОД НА СЕРВЕР</div><div style="font-size:10px;color:#8fa19f;margin-bottom:6px;line-height:1.35">Логин и пароль выдаёт администратор PMR Radio+ (krik@bee-network.ru). Для нового сервера адрес по умолчанию: pmr-1.bee-network.ru (резервный pmr-2.bee-network.ru). В предыдущих материалах встречается example.com.</div><input id="authLogin" type="text" maxlength="32" placeholder="Логин" autocomplete="off"><input id="authPassword" type="password" maxlength="64" placeholder="Пароль" autocomplete="off"><div class="srow"><span>Данные входа</span><span id="authStatus">не введены</span></div><button class="green" type="button" onclick="saveAuth()">Сохранить и выйти</button><div style="font-size:10px;color:#7f918e;margin-top:6px;line-height:1.35">Логин и пароль сохраняются на устройстве; защищённый вход PMR 1.100+ в этой версии пока не выполняется.</div></div>
-<div class="sect" id="regSect"><div class="stitle">РЕГИСТРАЦИЯ</div><div style="font-size:10px;color:#8fa19f;margin-bottom:6px;line-height:1.35">Ручная регистрация администратором. Заполните имя, e-mail, город, позывной и код из письма (если есть). Нажмите «Отправить письмо администратору» — откроется почтовый клиент с готовым письмом на rw6hhl@mail.ru. Проверьте данные и отправьте письмо. После решения администратора логин и пароль придут на ваш e-mail.</div><input id="regName" type="text" maxlength="60" placeholder="Имя или ФИО" autocomplete="off"><input id="regEmail" type="email" maxlength="95" placeholder="Адрес электронной почты" autocomplete="off"><input id="regCity" type="text" maxlength="48" placeholder="Город" autocomplete="off"><input id="regCallsign" type="text" maxlength="19" placeholder="Позывной" autocomplete="off"><input id="regCode" type="text" maxlength="16" placeholder="Код из письма (если есть)" autocomplete="off"><div class="srow"><span>Заявка</span><span id="regStatus">не сохранена</span></div><button class="green" type="button" onclick="saveReg()">Отправить письмо администратору</button><div style="font-size:10px;color:#7f918e;margin-top:6px;line-height:1.35">Письмо отправляется из вашего почтового клиента. Заявка также сохраняется на устройстве. Если почтовый клиент не открылся, напишите на rw6hhl@mail.ru с теми же данными.</div></div>
-<div class="sect"><div class="stitle">ОФОРМЛЕНИЕ</div><button class="wide" id="btnFull2" type="button" onclick="toggleFull()">Во весь экран</button><button class="wide" id="themeBtn" onclick="toggleTheme()">Тема: тёмная</button></div>
+<div class="sect acc" id="authSect"><button class="sect-h" type="button" onclick="toggleSect(this)" aria-expanded="false">ВХОД НА СЕРВЕР<span class="plus">+</span></button><div class="sect-b"><div style="font-size:10px;color:#8fa19f;margin-bottom:6px;line-height:1.35">Логин и пароль выдаёт администратор PMR Radio+ (krik@bee-network.ru). Для нового сервера адрес по умолчанию: pmr-1.bee-network.ru (резервный pmr-2.bee-network.ru). В предыдущих материалах встречается example.com.</div><input id="authLogin" type="text" maxlength="32" placeholder="Логин" autocomplete="off"><input id="authPassword" type="password" maxlength="64" placeholder="Пароль" autocomplete="off"><div class="srow"><span>Данные входа</span><span id="authStatus">не введены</span></div><button class="green" type="button" onclick="saveAuth()">Сохранить и выйти</button><div style="font-size:10px;color:#7f918e;margin-top:6px;line-height:1.35">Логин и пароль сохраняются на устройстве; защищённый вход PMR 1.100+ в этой версии пока не выполняется.</div></div></div>
+<div class="sect acc" id="regSect"><button class="sect-h" type="button" onclick="toggleSect(this)" aria-expanded="false">РЕГИСТРАЦИЯ<span class="plus">+</span></button><div class="sect-b"><div style="font-size:10px;color:#8fa19f;margin-bottom:6px;line-height:1.35">Ручная регистрация администратором. Заполните имя, e-mail, город, позывной и код из письма (если есть). Нажмите «Отправить письмо администратору» — откроется почтовый клиент с готовым письмом на rw6hhl@mail.ru. Проверьте данные и отправьте письмо. После решения администратора логин и пароль придут на ваш e-mail.</div><input id="regName" type="text" maxlength="60" placeholder="Имя или ФИО" autocomplete="off"><input id="regEmail" type="email" maxlength="95" placeholder="Адрес электронной почты" autocomplete="off"><input id="regCity" type="text" maxlength="48" placeholder="Город" autocomplete="off"><input id="regCallsign" type="text" maxlength="19" placeholder="Позывной" autocomplete="off"><input id="regCode" type="text" maxlength="16" placeholder="Код из письма (если есть)" autocomplete="off"><div class="srow"><span>Заявка</span><span id="regStatus">не сохранена</span></div><button class="green" type="button" onclick="saveReg()">Отправить письмо администратору</button><div style="font-size:10px;color:#7f918e;margin-top:6px;line-height:1.35">Письмо отправляется из вашего почтового клиента. Заявка также сохраняется на устройстве. Если почтовый клиент не открылся, напишите на rw6hhl@mail.ru с теми же данными.</div></div></div>
+<div class="sect acc"><button class="sect-h" type="button" onclick="toggleSect(this)" aria-expanded="false">ОФОРМЛЕНИЕ<span class="plus">+</span></button><div class="sect-b"><button class="wide" id="btnFull2" type="button" onclick="toggleFull()">Во весь экран</button><button class="wide" id="themeBtn" onclick="toggleTheme()">Тема: тёмная</button></div></div>
   <div class="sect"><div class="srow"><span>ГРОМКОСТЬ</span><span id="volVal2">50 %</span></div><input id="volSlider" type="range" min="0" max="100" value="50" oninput="setVolume(this.value)" onchange="saveVolume()"></div>
-  <div class="sect"><div class="stitle">УСИЛЕНИЕ</div>
+  <div class="sect acc"><button class="sect-h" type="button" onclick="toggleSect(this)" aria-expanded="false">УСИЛЕНИЕ<span class="plus">+</span></button><div class="sect-b">
     <div style="font-size:11px;color:#7e918e;margin-bottom:4px;">Микрофон, ×</div><input id="micGain" type="number" step="0.1" min="0" max="10" value="0">
     <div style="font-size:11px;color:#7e918e;margin-bottom:4px;">УНЧ, ×</div><input id="umzGain" type="number" step="0.1" min="0" max="10" value="0">
     <div style="font-size:10px;color:#6f817e;margin-bottom:6px;">0 — без усиления, 2.0 — усиление в 2 раза.</div>
-    <button class="green" onclick="saveGain()">Сохранить усиление</button></div>
-  <div class="sect"><div class="stitle">ЭКВАЛАЙЗЕР</div><div class="eqrow" id="eqRow"></div></div>
-  <div class="sect" id="cellSect">
-    <div class="stitle cellstitle"><span class="stname">НАСТРОЙКА ЯЧЕЙКИ <span id="editCellLabel">M1</span></span><button id="cellTipBtn" class="infobtn" type="button" onclick="toggleCellTip(event)" aria-label="Подсказка о ячейке" aria-expanded="false">?</button></div>
+    <button class="green" onclick="saveGain()">Сохранить усиление</button></div></div>
+  <div class="sect acc"><button class="sect-h" type="button" onclick="toggleSect(this)" aria-expanded="false">ЭКВАЛАЙЗЕР<span class="plus">+</span></button><div class="sect-b"><div class="eqrow" id="eqRow"></div></div></div>
+  <div class="sect acc" id="cellSect">
+    <div class="sect-h cellstitle" role="button" tabindex="0" onclick="toggleSect(this)" aria-expanded="false"><span class="stname">НАСТРОЙКА ЯЧЕЙКИ <span id="editCellLabel">M1</span></span><span class="stheadr"><button id="cellTipBtn" class="infobtn" type="button" onclick="toggleCellTip(event)" aria-label="Подсказка о ячейке" aria-expanded="false">?</button><span class="plus">+</span></span></div>
+    <div class="sect-b">
     <div class="celltip" id="cellTip" role="tooltip"><b>Ячейка памяти M1–M5</b><div>Хранит параметры подключения: IP или домен сервера, группа, канал (0 = R, 1–8) и порты приёма/передачи. Выберите ячейку M1–M5 в этом разделе, измените поля и нажмите «Записать в ячейку» — значения сохранятся в EEPROM и сразу применятся, если ячейка активна.</div><div class="tipnow" id="cellTipNow">Текущая ячейка M1: —</div></div>
     <div class="minibtnrow" id="editCellBtns"></div>
     <div class="flabel">IP или домен</div><input id="eCellIp" placeholder="Например, pmr-1.bee-network.ru">
@@ -3615,14 +3627,15 @@ body.light .infobtn{background:#f2f6f5;border-color:#cfdbd9;color:#123c34}
     <div class="flabel">Канал</div><input id="eCellCh" type="number" min="0" max="8" placeholder="0 = R, 1–8">
     <div class="two"><div><div class="flabel">Порт приёма</div><input id="eCellPrm" type="number" placeholder="26010"></div><div><div class="flabel">Порт передачи</div><input id="eCellPrd" type="number" placeholder="15000"></div></div>
     <button class="green" onclick="saveCell()">Записать в ячейку</button>
+    </div>
   </div>
-  <div class="sect"><div class="stitle">СЕРВЕРНЫЙ СЛОТ <span id="editSrvLabel">S1</span></div>
+  <div class="sect acc"><button class="sect-h" type="button" onclick="toggleSect(this)" aria-expanded="false">СЕРВЕРНЫЙ СЛОТ <span id="editSrvLabel">S1</span><span class="plus">+</span></button><div class="sect-b">
     <div class="minibtnrow" id="editSrvBtns"></div>
     <input id="eSrvIp" placeholder="IP или домен">
     <div class="two"><input id="eSrvPrm" type="number" placeholder="Порт 26010"><input id="eSrvPrd" type="number" placeholder="Порт 15000"></div>
-    <button class="green" onclick="saveServer()">Записать сервер</button></div>
+    <button class="green" onclick="saveServer()">Записать сервер</button></div></div>
   <div class="sect"><div class="stitle">WI-FI</div><div id="wifiInfo" style="font-size:11px;color:#8ea19e;margin-bottom:6px;"></div><button class="wide" onclick="scanAndConnect()">Подключиться к лучшей сети</button></div>
-  <div class="sect"><div class="stitle">СЛУЖЕБНОЕ</div><button class="wide" onclick="rebootDevice()">Перезагрузить</button></div>
+  <div class="sect acc"><button class="sect-h" type="button" onclick="toggleSect(this)" aria-expanded="false">СЛУЖЕБНОЕ<span class="plus">+</span></button><div class="sect-b"><button class="wide" onclick="rebootDevice()">Перезагрузить</button></div></div>
 </aside></div>
 <div id="toast" class="toast"></div>
 <div id="whoModal" class="modal" onclick="if(event.target===this)closeWho()">
@@ -3701,6 +3714,7 @@ document.addEventListener('webkitfullscreenchange',function(){syncFullBtn();setT
 setTimeout(fitScreen,100);
 window.addEventListener('load',fitScreen);
 function toggleSettings(){if(window.innerWidth>1000){document.body.classList.toggle('panel-hidden');}else{$('drawer').classList.toggle('open');}}
+function toggleSect(el){const s=el&&el.closest?el.closest('.sect'):null;if(!s)return;const open=s.classList.toggle('open');if(el.setAttribute)el.setAttribute('aria-expanded',open?'true':'false');}
 function toggleTheme(){document.body.classList.toggle('light');const l=document.body.classList.contains('light');$('themeBtn').textContent='Тема: '+(l?'светлая':'тёмная');try{localStorage.setItem('pmrTheme',l?'light':'dark');}catch(e){}}
 (function(){try{if(localStorage.getItem('pmrTheme')==='light'){document.body.classList.add('light');$('themeBtn').textContent='Тема: светлая';}}catch(e){}})();
 (function(){let h='';for(let i=0;i<20;i++)h+='<span class="seg"></span>';$('micBar').innerHTML=h;})();
