@@ -289,7 +289,7 @@
 // ============================================================================
 
 // V4.7.6: заголовок версии и описание режима 2M (5 канал фиксирован).
-#define VERSION "4.7.7"
+#define VERSION "4.7.8"
 #define VERSION_DATE "2026-12-29"
 
 // ============================================================================
@@ -3569,7 +3569,7 @@ body.light .infobtn{background:#f2f6f5;border-color:#cfdbd9;color:#123c34}
 </style></head><body>
 <div class="app"><div class="mainarea">
 <header class="topbar">
-  <div><div class="logo">PMR ESP32 RADIO<span id="lockMark" class="hlock"></span></div><div class="ver" id="ver">v4.7.7</div></div>
+  <div><div class="logo">PMR ESP32 RADIO<span id="lockMark" class="hlock"></span></div><div class="ver" id="ver">v4.7.8</div></div>
   <div class="topbtns">
     <button id="btn2m" class="tbtn" onclick="toggle2M()">2M</button>
     <button id="btn1k" class="tbtn small t1k" onclick="toneTest()">1k</button>
@@ -3634,7 +3634,7 @@ body.light .infobtn{background:#f2f6f5;border-color:#cfdbd9;color:#123c34}
     <input id="eSrvIp" placeholder="IP или домен">
     <div class="two"><input id="eSrvPrm" type="number" placeholder="Порт 26010"><input id="eSrvPrd" type="number" placeholder="Порт 15000"></div>
     <button class="green" onclick="saveServer()">Записать сервер</button></div></div>
-  <div class="sect"><div class="stitle">WI-FI</div><div id="wifiInfo" style="font-size:11px;color:#8ea19e;margin-bottom:6px;"></div><button class="wide" onclick="scanAndConnect()">Подключиться к лучшей сети</button></div>
+  <div class="sect acc"><button class="sect-h" type="button" onclick="toggleSect(this)" aria-expanded="false">WI-FI<span class="plus">+</span></button><div class="sect-b"><div id="wifiInfo" style="font-size:11px;color:#8ea19e;margin-bottom:6px;"></div><button class="wide" onclick="scanAndConnect()">Подключиться к лучшей сети</button></div></div>
   <div class="sect acc"><button class="sect-h" type="button" onclick="toggleSect(this)" aria-expanded="false">СЛУЖЕБНОЕ<span class="plus">+</span></button><div class="sect-b"><button class="wide" onclick="rebootDevice()">Перезагрузить</button></div></div>
 </aside></div>
 <div id="toast" class="toast"></div>
